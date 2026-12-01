@@ -67,6 +67,12 @@ Poprawki w zatwierdzonych krokach są dozwolone, jeśli wymaga ich bieżący kro
 - **KROK 3: Zaopatrzenie wodne.** Straty ciśnienia na W-52/W-75/W-110 liczone **wzorami**, różnica wysokości (±1 bar na 10 m), przetłaczanie/przepompowywanie, wydajność prądownic. Tabele z Kieszonkowego poradnika KDR (CNBOP-PIB) służą jako wzorzec testów; nie kopiujemy ich do aplikacji.
   *Test:* zgodność wyników z tabelami poradnika.
 - **KROK 4: Tablica dowodzenia.** Zastępy przypisane do odcinków bojowych, chronologiczny dziennik zdarzeń z automatycznym czasem, generator meldunku dla SKKP/MSK, eksport raportu po akcji (tekst/PDF). Do rozważenia: moduł TRIAGE/liczenia poszkodowanych na bazie istniejącej aplikacji użytkownika.
+  - **Podstawa prawna:** rozporządzenie MSWiA z 24 czerwca 2026 r. w sprawie szczegółowej organizacji KSRG (Dz.U. 2026 poz. 872, w mocy od 1.07.2026) – poziomy kierowania, odcinki bojowe, obowiązek zgłoszenia przejęcia kierowania do SK PSP. Tekst brać ze źródła (eli.gov.pl / api.sejm.gov.pl), nie z serwisów trzecich.
+  - **Dopisane 01.12 (z przeglądu raportu Gemini, decyzja użytkownika):**
+    1. **Poziom kierowania** (interwencyjny / taktyczny / strategiczny) w nagłówku akcji; przy zmianie przypomnienie o zgłoszeniu do SK PSP; wpis w dzienniku.
+    2. **„Przekaż kierowanie”** – jednostronicowa przekazówka z historią akcji (powiązać z Krokiem 2B – QR).
+    3. **Koordynacja KDR–KMDR + liczniki segregacji** (na bazie aplikacji użytkownika do liczenia poszkodowanych). Algorytmy (START, JumpSTART 1–8 lat) **wyłącznie z aktualnego załącznika KG PSP o segregacji**, zweryfikowane przez użytkownika – nie z raportów AI (raport Gemini podawał nieaktualną zasadę „żółty zamiast czarnego bez lekarza”, z opracowania z 2008 r.). KMDR = koordynator medycznych działań ratowniczych.
+    - Do decyzji użytkownika: struktura meldunku (METHANE czy układ stosowany w PSP/SK), uproszczony tryb ODO przy działaniach natychmiastowych. GPS tylko na żądanie (bez śledzenia w tle). Głębokie linki do aplikacji zewnętrznych – nie na start (zawodne z PWA).
   *Test:* symulacja akcji z 6 zastępami, gotowy meldunek, historia zachowana w pamięci tabletu.
 - **KROK 5: Mapa offline z hydrantami.**
   - Mapa bazowa z **jednego pliku PMTiles** (wycinek rejonu chronionego) w MapLibre GL, opcjonalnie ortofotomapa z Geoportalu. **Nie pobieramy masowo kafelków z tile.openstreetmap.org** (zakazane przez regulamin OSM).
