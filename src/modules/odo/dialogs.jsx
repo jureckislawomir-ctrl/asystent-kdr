@@ -330,6 +330,17 @@ export function PressureDialog({ type, rotaId }) {
           })
         : [rs.pressure ?? entryMin]
 
+  // WYCOFAJ w nagłówku kontroli i PRACY (decyzja użytkownika 01.12); w PRACY przeliczane na bieżąco
+  // (przed pierwszą zmianą ± PRACA = WEJŚCIE dałaby mylące WYCOFAJ = rezerwa – pokazujemy obecne WYCOFAJ)
+  const wpChanged = type === 'workpoint' && Number.isFinite(nums[0]) && nums[0] !== rs.pressure
+  const headProg = wpChanged ? prognosis(entryMin, nums[0], settings.reserve) : rs.prognosis
+  const headerExtra =
+    type === 'check' || type === 'workpoint' ? (
+      <span className="tabular mr-2 whitespace-nowrap text-5xl font-black" aria-label={`WYCOFAJ ${headProg ?? '—'} bar`}>
+        WYCOFAJ {headProg ?? '—'}
+      </span>
+    ) : null
+
   // kontrola bez zmiany względem poprzedniej – widoczne na przycisku (nie blokuje zapisu)
   const unchanged = type === 'check' && nums[0] === rs.pressure
 
@@ -358,6 +369,7 @@ export function PressureDialog({ type, rotaId }) {
     <Dialog
       wide
       title={`${TITLES[type]} – ${rota.label}`}
+      headerExtra={headerExtra}
       onClose={close}
       footer={
         <>

@@ -21,12 +21,13 @@ export function Btn({ variant = 'default', className = '', children, ...rest }) 
   )
 }
 
-export function Dialog({ title, onClose, children, footer, wide = false }) {
+export function Dialog({ title, onClose, children, footer, wide = false, headerExtra = null }) {
   return (
     <div className="fixed inset-0 z-40 flex items-stretch justify-center bg-black/70 p-2 sm:items-center sm:p-4" role="dialog" aria-label={title}>
       <div className={`flex max-h-full w-full flex-col rounded-xl border-2 border-line bg-bg ${wide ? 'max-w-5xl' : 'max-w-3xl'}`}>
         <div className="flex items-center gap-3 border-b-2 border-line px-4 py-2">
           <h2 className="mr-auto text-2xl font-black">{title}</h2>
+          {headerExtra}
           {onClose && (
             <Btn variant="ghost" onClick={onClose} aria-label="Zamknij">
               Anuluj
