@@ -309,7 +309,10 @@ export function PressureDialog({ type, rotaId }) {
     if (type === 'enterRA') return entryExtra(shown, i, settings)
     if (type === 'workpoint') {
       const prog = Number.isFinite(p) ? prognosis(entryMin, p, settings.reserve) : null
-      return `najniższe WEJŚCIE ${entryMin ?? '—'} bar${prog != null ? ` → WYCOFAJ roty: ${prog} bar` : ''}`
+      const same = Number.isFinite(p) && p >= entryMin
+      return `najniższe WEJŚCIE ${entryMin ?? '—'} bar${prog != null ? ` → WYCOFAJ roty: ${prog} bar` : ''}${
+        same ? ' · ⚠ PRACA = WEJŚCIE → WYCOFAJ = rezerwa. Ustaw ciśnienie z meldunku roty.' : ''
+      }`
     }
     if (type === 'exit') {
       const prev = readingMin(rota.readings[rota.readings.length - 1])
@@ -331,9 +334,9 @@ export function PressureDialog({ type, rotaId }) {
         : [rs.pressure ?? entryMin]
 
   // WYCOFAJ w nagłówku kontroli i PRACY (decyzja użytkownika 01.12); w PRACY przeliczane na bieżąco
-  // (przed pierwszą zmianą ± PRACA = WEJŚCIE dałaby mylące WYCOFAJ = rezerwa – pokazujemy obecne WYCOFAJ)
-  const wpChanged = type === 'workpoint' && Number.isFinite(nums[0]) && nums[0] !== rs.pressure
-  const headProg = wpChanged ? prognosis(entryMin, nums[0], settings.reserve) : rs.prognosis
+  // Zawsze ta sama wartość, która zostanie zapisana (nagłówek = podpowiedź = karta = dziennik).
+  const wpProg = type === 'workpoint' && Number.isFinite(nums[0]) ? prognosis(entryMin, nums[0], settings.reserve) : null
+  const headProg = type === 'workpoint' ? wpProg : rs.prognosis
   const headerExtra =
     type === 'check' || type === 'workpoint' ? (
       <span className="tabular mr-2 whitespace-nowrap text-5xl font-black" aria-label={`WYCOFAJ ${headProg ?? '—'} bar`}>
@@ -342,7 +345,7 @@ export function PressureDialog({ type, rotaId }) {
     ) : null
 
   // kontrola bez zmiany względem poprzedniej – widoczne na przycisku (nie blokuje zapisu)
-  const unchanged = type === 'check' && nums[0] === rs.pressure
+  const unchanged = (type === 'check' || type === 'workpoint') && nums[0] === rs.pressure
 
   const save = run(async () => {
     unlockAudio()
@@ -375,7 +378,7 @@ export function PressureDialog({ type, rotaId }) {
         <>
           <SaveStatus st={st} />
           <Btn variant="primary" className="min-w-56 text-xl" disabled={!ok || st.busy} onClick={save}>
-          {st.busy ? 'Zapisywanie…' : type === 'exit' ? 'ZAPISZ WYJŚCIE' : type === 'enterRA' ? 'WEJŚCIE RA' : type === 'workpoint' ? 'ZAPISZ PRACĘ' : unchanged ? 'ZAPISZ (bez zmian)' : 'ZAPISZ'}
+          {st.busy ? 'Zapisywanie…' : type === 'exit' ? 'ZAPISZ WYJŚCIE' : type === 'enterRA' ? 'WEJŚCIE RA' : type === 'workpoint' ? (unchanged ? 'ZAPISZ PRACĘ (bez zmian)' : 'ZAPISZ PRACĘ') : unchanged ? 'ZAPISZ (bez zmian)' : 'ZAPISZ'}
           </Btn>
         </>
       }
