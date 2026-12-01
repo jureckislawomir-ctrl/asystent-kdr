@@ -29,9 +29,22 @@ function Board({ setView }) {
   return (
     <div className="flex min-h-full flex-col gap-2 p-2">
       <div className="no-print flex items-center gap-2">
-        <h1 className="mr-auto flex items-center gap-2 text-xl font-black">
+        <h1 className="flex shrink-0 items-center gap-2 text-xl font-black">
           <Gauge size={26} /> ODO
         </h1>
+        {/* roty po wyjściu – w pasku tytułu, jedna linia (szczegóły w raporcie) */}
+        <section aria-label="Wyszły ze strefy" className="mr-auto flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
+          {out.length > 0 && (
+            <>
+              <h2 className="shrink-0 text-sm font-black uppercase text-muted">Wyszły:</h2>
+              <ul className="flex gap-2">
+                {out.map((r) => (
+                  <OutRow key={r.id} rota={r} />
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
         <NotificationHint />
         <Btn variant="primary" className="text-xl" onClick={() => open('newRota')}>
           <Plus size={24} /> Rota
@@ -87,16 +100,7 @@ function Board({ setView }) {
         </div>
       )}
 
-      {out.length > 0 && (
-        <section className="flex flex-wrap items-center gap-2">
-          <h2 className="text-sm font-black uppercase text-muted">Wyszły:</h2>
-          <ul className="flex flex-wrap gap-2">
-            {out.map((r) => (
-              <OutRow key={r.id} rota={r} />
-            ))}
-          </ul>
-        </section>
-      )}
+
     </div>
   )
 }

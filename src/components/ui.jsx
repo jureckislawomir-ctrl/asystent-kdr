@@ -49,7 +49,9 @@ const STEPS = [-50, -10, 10, 50]
  * przyciskami −50 / −10 / +10 / +50. Duże cele dotykowe, każde pole ma własne przyciski.
  * extra(i): dodatkowa informacja pod nazwą pola (np. WYCOFAJ, ostrzeżenie).
  */
-export function PressureFields({ names, values, setValues, extra }) {
+export function PressureFields({ names, values, setValues, extra, max = [] }) {
+  // max[i]: górny limit pola – ciśnienie w butli nie rośnie, więc nie można wpisać więcej niż ostatnio (decyzja użytkownika 01.12)
+  const cap = (i) => (Number.isFinite(max[i]) ? max[i] : MAX_BAR)
   // aktualny stan w refie – kolejne szybkie stuknięcia nie czekają na odświeżenie ekranu
   const valsRef = useRef(values)
   useEffect(() => {
@@ -57,7 +59,7 @@ export function PressureFields({ names, values, setValues, extra }) {
   }, [values])
   const change = (i, delta) => {
     const cur = Number(valsRef.current[i])
-    const v = Math.min(MAX_BAR, Math.max(0, (Number.isFinite(cur) ? cur : 0) + delta))
+    const v = Math.min(cap(i), Math.max(0, (Number.isFinite(cur) ? cur : 0) + delta))
     const next = names.map((_, k) => (k === i ? String(v) : valsRef.current[k] ?? ''))
     valsRef.current = next
     setValues(next)
@@ -69,6 +71,9 @@ export function PressureFields({ names, values, setValues, extra }) {
         <div key={i} data-pressure-field={i} className="rounded-lg border-2 border-line bg-surface p-2">
           <p className="text-lg font-bold leading-tight">{n || `Ratownik ${i + 1}`}</p>
           {extra && <p className="text-sm text-muted">{extra(i)}</p>}
+          {Number.isFinite(max[i]) && Number(values[i]) >= max[i] && (
+            <p className="text-sm font-bold text-muted">Maksimum: ostatnio wpisane {max[i]} bar – ciśnienie nie może wzrosnąć.</p>
+          )}
           <div className="mt-2 grid grid-cols-[1fr_1fr_minmax(8rem,1.5fr)_1fr_1fr] items-center gap-2">
             {STEPS.slice(0, 2).map((d) => (
               <button key={d} type="button" className={btn} onClick={() => change(i, d)} aria-label={`${n || `Ratownik ${i + 1}`}: ${d} bar`}>
@@ -80,7 +85,14 @@ export function PressureFields({ names, values, setValues, extra }) {
               <span className="ml-1 text-base font-bold text-muted">bar</span>
             </span>
             {STEPS.slice(2).map((d) => (
-              <button key={d} type="button" className={btn} onClick={() => change(i, d)} aria-label={`${n || `Ratownik ${i + 1}`}: +${d} bar`}>
+              <button
+                key={d}
+                type="button"
+                className={`${btn} disabled:border-dashed disabled:text-muted disabled:opacity-40`}
+                disabled={Number(values[i]) >= cap(i)}
+                onClick={() => change(i, d)}
+                aria-label={`${n || `Ratownik ${i + 1}`}: +${d} bar`}
+              >
                 +{d}
               </button>
             ))}

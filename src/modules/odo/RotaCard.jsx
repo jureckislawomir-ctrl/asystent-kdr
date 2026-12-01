@@ -79,7 +79,11 @@ export function RotaCard({ rota }) {
               <span className={`tabular font-black leading-none ${BIG_NUM}`}>{rs.prognosis ?? '—'}</span>
             </div>
             {worst === 'reached' && <span className="col-span-2 text-base font-black landscape:col-span-1">WYCOFAJ – OSIĄGNIĘTE</span>}
-            {worst === 'near' && <span className="col-span-2 text-base font-black landscape:col-span-1">BLISKO WYCOFAJ (+{rs.margin})</span>}
+            {worst === 'near' && (
+              <span className="col-span-2 flex items-center gap-1 text-base font-black landscape:col-span-1">
+                <TriangleAlert size={18} className="shrink-0" /> NIE DOPUŚĆ DO GWIZDKA
+              </span>
+            )}
           </div>
 
           <p className="tabular text-sm font-bold text-muted">
@@ -140,7 +144,7 @@ export function OutRow({ rota }) {
   const entry = rota.readings.find((r) => r.type === 'entry')
   const exit = rota.readings.find((r) => r.type === 'exit')
   return (
-    <li className="tabular flex items-center gap-2 rounded-lg border-2 border-line px-3 py-1">
+    <li className="tabular flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border-2 border-line px-2 py-1 text-sm">
       <span className="font-black">{rota.label}</span>
       <span className="text-sm text-muted">
         {entry && exit ? `${fmtHM(exit.at)} · ${fmtDuration(exit.at - entry.at)}` : exit ? fmtHM(exit.at) : ''}

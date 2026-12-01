@@ -263,7 +263,7 @@ function checkHint(p, rs, settings) {
   else if (Number.isFinite(p) && Number.isFinite(prog)) {
     const d = p - prog
     if (d <= 0) s += ' · ⚠ WYCOFAJ – OSIĄGNIĘTE'
-    else if (d <= settings.marginBar) s += ` · ⚠ blisko WYCOFAJ (+${d})`
+    else if (d <= settings.marginBar) s += ' · ⚠ NIE DOPUŚĆ DO GWIZDKA'
   }
   return s
 }
@@ -318,6 +318,18 @@ export function PressureDialog({ type, rotaId }) {
     return checkHint(p, rs, settings)
   }
 
+  // górny limit: ostatnio wpisane ciśnienie (kontrola/PRACA – najniższe w rocie; wyjście – ostatnia wartość
+  // danego ratownika: po PRACY/kontrolach znane jest tylko najniższe w rocie, więc limitem jest jego WEJŚCIE)
+  const max =
+    type === 'enterRA'
+      ? []
+      : type === 'exit'
+        ? rota.members.map((_, i) => {
+            const own = [...rota.readings].reverse().find((r) => r.p.length === rota.members.length)
+            return own?.p[i]
+          })
+        : [rs.pressure ?? entryMin]
+
   // kontrola bez zmiany względem poprzedniej – widoczne na przycisku (nie blokuje zapisu)
   const unchanged = type === 'check' && nums[0] === rs.pressure
 
@@ -338,7 +350,7 @@ export function PressureDialog({ type, rotaId }) {
     // po odczycie: czy potrzebna decyzja KDR?
     const fresh = await db.rotas.get(rota.id)
     const state = rotaStatus(fresh, settings).state
-    if (fresh.status === 'in' && (state === 'near' || state === 'reached')) open('decision', { rotaId: rota.id })
+    if (fresh.status === 'in' && state === 'reached') open('decision', { rotaId: rota.id })
     else close()
   })
 
@@ -372,7 +384,7 @@ export function PressureDialog({ type, rotaId }) {
             WYCOFAJ roty = {settings.reserve} + (najniższe WEJŚCIE − najniższe PRACA).
           </p>
         )}
-        <PressureFields names={fieldNames} values={shown} setValues={setVals} extra={extra} />
+        <PressureFields names={fieldNames} values={shown} setValues={setVals} extra={extra} max={max} />
         <TimeAdjust offsetMin={off} setOffsetMin={setOff} base={dialog?.restored ? dialog.baseAt : null} />
       </div>
       )}
@@ -427,7 +439,7 @@ export function DecisionDialog({ rotaId, manual = false }) {
             <span className="tabular text-5xl font-black">{rs.prognosis ?? '—'}</span>
           </div>
           <span className="col-span-2 text-xl font-black">
-            {rs.state === 'reached' ? 'WYCOFAJ – OSIĄGNIĘTE' : rs.state === 'near' ? `BLISKO WYCOFAJ (+${rs.margin} bar)` : 'Powyżej WYCOFAJ'}
+            {rs.state === 'reached' ? 'WYCOFAJ – OSIĄGNIĘTE' : rs.state === 'near' ? 'NIE DOPUŚĆ DO GWIZDKA' : 'Powyżej WYCOFAJ'}
           </span>
         </div>
 
@@ -436,6 +448,7 @@ export function DecisionDialog({ rotaId, manual = false }) {
             names={[LOWEST_LABEL]}
             values={shown}
             setValues={setVals}
+            max={[rs.pressure]}
             extra={() => (changed ? checkHint(typed, rs, settings) : 'ostatni odczyt – zmień ±, jeśli rota podała nowe ciśnienie')}
           />
         )}
