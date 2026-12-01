@@ -55,7 +55,6 @@ const atFromOffset = (off) => (off === 0 ? Date.now() : Date.now() + off * 60_00
 const eventAt = (dialog, off) => (dialog?.restored && dialog.baseAt ? dialog.baseAt + off * 60_000 : atFromOffset(off))
 
 // po przywróceniu szkicu kursor wpisu na pierwszym pustym polu
-const firstEmpty = (vals) => Math.max(0, (vals ?? []).findIndex((v) => !v))
 
 /** Zapisuje wpisane pola jako szkic (przetrwa odświeżenie). */
 function useDraftSync(data) {
@@ -175,7 +174,6 @@ export function NewRotaDialog() {
   const [spolem, setSpolem] = useState(d.spolem ?? {})
   const base = String(settings.basePressure)
   const [vals, setVals] = useState(d.vals ?? [base, base])
-  const [active, setActive] = useState(() => firstEmpty(d.vals))
   const [off, setOff] = useState(d.off ?? 0)
   useDraftSync({ label, members, spolem, vals, off })
   const values = members.map((_, i) => vals[i] ?? base)
@@ -216,16 +214,7 @@ export function NewRotaDialog() {
         </div>
         <section>
           <h3 className="mb-2 text-lg font-black">Ciśnienie – WEJŚCIE</h3>
-          <PressureFields
-            stacked
-            prefill={settings.basePressure}
-            names={members}
-            values={values}
-            setValues={setVals}
-            active={Math.min(active, members.length - 1)}
-            setActive={setActive}
-            extra={(i) => entryExtra(values, i, settings)}
-          />
+          <PressureFields names={members} values={values} setValues={setVals} extra={(i) => entryExtra(values, i, settings)} />
         </section>
       </div>
     </Dialog>
@@ -279,6 +268,14 @@ function checkHint(p, rs, settings) {
   return s
 }
 
+/** Wartości wyjściowe pól ciśnienia (bez klawiatury). */
+function startValues(type, rota, settings) {
+  if (type === 'enterRA') return rota.members.map(() => String(settings.basePressure))
+  const rs = rotaStatus(rota, settings)
+  const v = String(rs.pressure ?? rs.entryMin ?? settings.basePressure)
+  return type === 'exit' ? rota.members.map(() => v) : [v]
+}
+
 const TITLES = { check: 'Kontrola ciśnienia', workpoint: 'PRACA', exit: 'Wyjście ze strefy', enterRA: 'WEJŚCIE roty asekuracyjnej' }
 
 export function PressureDialog({ type, rotaId }) {
@@ -288,17 +285,17 @@ export function PressureDialog({ type, rotaId }) {
   // kontrola i PRACA: jedno pole – najniższe ciśnienie w rocie (dwóch wchodzi, dwóch wychodzi);
   // WEJŚCIE RA i wyjście: po jednym na ratownika
   const single = type === 'check' || type === 'workpoint'
-  const [vals, setVals] = useState(() =>
-    d.vals ?? (single ? [''] : rota ? rota.members.map(() => (type === 'enterRA' ? String(settings.basePressure) : '')) : []),
-  )
-  const [active, setActive] = useState(() => firstEmpty(d.vals))
+  // wartości wyjściowe (bez klawiatury – zmiana ±10/±50): WEJŚCIE RA – ciśnienie bazowe (300),
+  // kontrola / PRACA / wyjście – ostatnie najniższe ciśnienie w rocie (przy pierwszej kontroli = najniższe WEJŚCIE)
+  const [vals, setVals] = useState(() => d.vals ?? (rota ? startValues(type, rota, settings) : []))
   const [off, setOff] = useState(d.off ?? 0)
   const [spolem, setSpolem] = useState(d.spolem ?? {})
   const [run, st] = useSaving()
   useDraftSync({ vals, off, spolem })
   if (!rota) return null
 
-  const nums = toNums(vals)
+  const shown = vals.length ? vals : startValues(type, rota, settings)
+  const nums = toNums(shown)
   const ok = allValid(nums)
   const entry = rota.readings.find((r) => r.type === 'entry')
   const wp = rota.readings.find((r) => r.type === 'workpoint')
@@ -309,7 +306,7 @@ export function PressureDialog({ type, rotaId }) {
 
   const extra = (i) => {
     const p = nums[i]
-    if (type === 'enterRA') return entryExtra(vals, i, settings)
+    if (type === 'enterRA') return entryExtra(shown, i, settings)
     if (type === 'workpoint') {
       const prog = Number.isFinite(p) ? prognosis(entryMin, p, settings.reserve) : null
       return `najniższe WEJŚCIE ${entryMin ?? '—'} bar${prog != null ? ` → WYCOFAJ roty: ${prog} bar` : ''}`
@@ -321,14 +318,8 @@ export function PressureDialog({ type, rotaId }) {
     return checkHint(p, rs, settings)
   }
 
-  // ±10 przy pustym polu liczy od poprzedniego odczytu (kontrola: najniższe w rocie)
-  const last = rota.readings[rota.readings.length - 1]
-  const bases =
-    type === 'check'
-      ? [rs.pressure]
-      : type === 'workpoint'
-        ? [entryMin]
-        : rota.members.map((_, i) => (last?.p.length === rota.members.length ? last.p[i] : readingMin(last)))
+  // kontrola bez zmiany względem poprzedniej – widoczne na przycisku (nie blokuje zapisu)
+  const unchanged = type === 'check' && nums[0] === rs.pressure
 
   const save = run(async () => {
     unlockAudio()
@@ -360,7 +351,7 @@ export function PressureDialog({ type, rotaId }) {
         <>
           <SaveStatus st={st} />
           <Btn variant="primary" className="min-w-56 text-xl" disabled={!ok || st.busy} onClick={save}>
-          {st.busy ? 'Zapisywanie…' : type === 'exit' ? 'ZAPISZ WYJŚCIE' : type === 'enterRA' ? 'WEJŚCIE RA' : type === 'workpoint' ? 'ZAPISZ PRACĘ' : 'ZAPISZ'}
+          {st.busy ? 'Zapisywanie…' : type === 'exit' ? 'ZAPISZ WYJŚCIE' : type === 'enterRA' ? 'WEJŚCIE RA' : type === 'workpoint' ? 'ZAPISZ PRACĘ' : unchanged ? 'ZAPISZ (bez zmian)' : 'ZAPISZ'}
           </Btn>
         </>
       }
@@ -372,16 +363,7 @@ export function PressureDialog({ type, rotaId }) {
             <SpolemPicker value={spolem} onChange={setSpolem} />
             <TimeAdjust offsetMin={off} setOffsetMin={setOff} label="Godzina WEJŚCIA" base={dialog?.restored ? dialog.baseAt : null} />
           </div>
-          <PressureFields
-            stacked
-            prefill={settings.basePressure}
-            names={fieldNames}
-            values={vals}
-            setValues={setVals}
-            active={active}
-            setActive={setActive}
-            extra={extra}
-          />
+          <PressureFields names={fieldNames} values={shown} setValues={setVals} extra={extra} />
         </div>
       ) : (
       <div className="flex flex-col gap-4">
@@ -390,7 +372,7 @@ export function PressureDialog({ type, rotaId }) {
             WYCOFAJ roty = {settings.reserve} + (najniższe WEJŚCIE − najniższe PRACA).
           </p>
         )}
-        <PressureFields names={fieldNames} values={vals} setValues={setVals} active={active} setActive={setActive} extra={extra} bases={bases} />
+        <PressureFields names={fieldNames} values={shown} setValues={setVals} extra={extra} />
         <TimeAdjust offsetMin={off} setOffsetMin={setOff} base={dialog?.restored ? dialog.baseAt : null} />
       </div>
       )}
@@ -406,18 +388,20 @@ export function DecisionDialog({ rotaId, manual = false }) {
   const rota = rotas.find((r) => r.id === rotaId)
   const [step, setStep] = useState('choose')
   // ręczne wycofanie: najniższe ciśnienie w rocie (nieobowiązkowe – wycofanie nie czeka na wpis)
-  const [vals, setVals] = useState(() => dialog?.draft?.vals ?? [''])
-  const [active, setActive] = useState(0)
+  const [vals, setVals] = useState(() => dialog?.draft?.vals ?? [])
   useDraftSync({ vals })
   if (!rota) return null
   const rs = rotaStatus(rota, settings)
+  // pole startuje od ostatniego najniższego ciśnienia; nowy odczyt zapisujemy tylko po zmianie ±
+  const shown = vals.length ? vals : [String(rs.pressure ?? '')]
   const reachedNow = rs.state === 'reached'
   const desc = `najniższe ${rs.pressure ?? '—'} bar / WYCOFAJ roty ${rs.prognosis ?? '—'}`
 
-  const typed = toNums(vals)[0]
+  const typed = toNums(shown)[0]
+  const changed = vals.length > 0 && Number.isFinite(typed) && typed !== rs.pressure
   const withdraw = async () => {
     unlockAudio()
-    if (manual && Number.isFinite(typed)) {
+    if (manual && changed) {
       await addReading(rota.id, 'check', [typed], Date.now())
       await recordDecision(rota.id, 'withdraw', `(najniższe ${typed} bar / WYCOFAJ roty ${rs.prognosis ?? '—'})`)
     } else {
@@ -450,12 +434,9 @@ export function DecisionDialog({ rotaId, manual = false }) {
         {manual && (
           <PressureFields
             names={[LOWEST_LABEL]}
-            values={vals}
+            values={shown}
             setValues={setVals}
-            active={active}
-            setActive={setActive}
-            extra={() => checkHint(typed, rs, settings)}
-            bases={[rs.pressure]}
+            extra={() => (changed ? checkHint(typed, rs, settings) : 'ostatni odczyt – zmień ±, jeśli rota podała nowe ciśnienie')}
           />
         )}
 

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { Delete } from 'lucide-react'
 
 // Wspólne elementy „bojowe”: duże cele dotykowe, stan opisany tekstem, nie tylko kolorem.
 
@@ -41,125 +40,53 @@ export function Dialog({ title, onClose, children, footer, wide = false }) {
   )
 }
 
-/**
- * Duża klawiatura numeryczna (rękawice), 4 kolumny:
- *   1 2 3 −10
- *   4 5 6 +10
- *   7 8 9  ⌫
- *  [300] 0 Dalej
- * onStep(±10) – szybka zmiana ciśnienia; onBase – wstawia wartość bazową (np. 300 przy WEJŚCIU).
- */
-export function NumPad({ onDigit, onBackspace, onNext, onStep, onBase, baseLabel, nextLabel = 'Dalej' }) {
-  const key = 'flex min-h-16 items-center justify-center rounded-lg border-2 border-line bg-surface text-3xl font-black active:bg-fg active:text-bg'
-  const side = `${key} text-2xl`
-  const d = (n) => (
-    <button key={n} type="button" className={key} onClick={() => onDigit(String(n))}>
-      {n}
-    </button>
-  )
-  return (
-    <div className="grid grid-cols-4 gap-2">
-      {d(1)}{d(2)}{d(3)}
-      <button type="button" className={side} onClick={() => onStep?.(-10)} aria-label="Minus 10 bar">−10</button>
-      {d(4)}{d(5)}{d(6)}
-      <button type="button" className={side} onClick={() => onStep?.(10)} aria-label="Plus 10 bar">+10</button>
-      {d(7)}{d(8)}{d(9)}
-      <button type="button" className={key} onClick={onBackspace} aria-label="Usuń cyfrę">
-        <Delete size={32} />
-      </button>
-      {onBase ? (
-        <button type="button" className={side} onClick={onBase} aria-label={`Wartość bazowa ${baseLabel}`}>
-          {baseLabel}
-        </button>
-      ) : (
-        <span />
-      )}
-      {d(0)}
-      <button type="button" className={`${key} col-span-2 text-xl`} onClick={onNext}>
-        {nextLabel}
-      </button>
-    </div>
-  )
-}
-
 const MAX_BAR = 400
+const STEPS = [-50, -10, 10, 50]
 
 /**
- * Wpisywanie ciśnień kilku ratowników jedną klawiaturą.
- * values: tablica tekstów; active: indeks aktywnego pola; po 3 cyfrach przechodzi do następnego.
- * extra(i): dodatkowa informacja pod polem (np. prognoza, ostrzeżenie).
- * prefill: wartość bazowa (np. 300 przy WEJŚCIU) – pierwsza wpisana cyfra ją zastępuje, ±10 ją zmienia.
- * bases[i]: od czego liczyć ±10, gdy pole jest puste (np. poprzedni odczyt).
- * stacked: pola nad klawiaturą (w poziomie, w oknach dwukolumnowych).
+ * Wpisywanie ciśnień bez klawiatury (decyzja użytkownika 01.12): każde pole startuje od wartości
+ * wyjściowej (WEJŚCIE – 300 bar, dalej – ostatnie najniższe ciśnienie w rocie) i zmienia się
+ * przyciskami −50 / −10 / +10 / +50. Duże cele dotykowe, każde pole ma własne przyciski.
+ * extra(i): dodatkowa informacja pod nazwą pola (np. WYCOFAJ, ostrzeżenie).
  */
-export function PressureFields({ names, values, setValues, active, setActive, extra, prefill = null, bases = [], stacked = false }) {
-  // aktualny stan w refach – kolejne stuknięcia nie czekają na odświeżenie ekranu
+export function PressureFields({ names, values, setValues, extra }) {
+  // aktualny stan w refie – kolejne szybkie stuknięcia nie czekają na odświeżenie ekranu
   const valsRef = useRef(values)
-  const activeRef = useRef(active)
-  const touchedRef = useRef([])
   useEffect(() => {
     valsRef.current = values
-    activeRef.current = active
-  }, [values, active])
-  const commit = (next, nextActive = activeRef.current) => {
+  }, [values])
+  const change = (i, delta) => {
+    const cur = Number(valsRef.current[i])
+    const v = Math.min(MAX_BAR, Math.max(0, (Number.isFinite(cur) ? cur : 0) + delta))
+    const next = names.map((_, k) => (k === i ? String(v) : valsRef.current[k] ?? ''))
     valsRef.current = next
-    activeRef.current = nextActive
     setValues(next)
-    setActive(nextActive)
   }
-  const setVal = (i, v, nextActive) => commit(names.map((_, k) => (k === i ? v : valsRef.current[k] ?? '')), nextActive)
-  const isBase = (i) => prefill !== null && !touchedRef.current[i] && (valsRef.current[i] ?? '') === String(prefill)
-  const digit = (d) => {
-    const a = activeRef.current
-    const cur = isBase(a) ? '' : valsRef.current[a] ?? '' // pierwsza cyfra zastępuje wartość bazową
-    touchedRef.current[a] = true
-    if (cur.length >= 3) return
-    const v = (cur + d).replace(/^0+(?=\d)/, '')
-    setVal(a, v, v.length === 3 && a < names.length - 1 ? a + 1 : a)
-  }
-  const step = (delta) => {
-    const a = activeRef.current
-    const cur = valsRef.current[a] ?? ''
-    const start = cur !== '' ? Number(cur) : Number(bases[a])
-    if (!Number.isFinite(start)) return
-    touchedRef.current[a] = true
-    setVal(a, String(Math.min(MAX_BAR, Math.max(0, start + delta))))
-  }
+  const btn = 'flex min-h-16 items-center justify-center rounded-lg border-2 border-line bg-bg text-2xl font-black active:bg-fg active:text-bg'
   return (
-    <div className={`grid gap-3 md:grid-cols-[1fr_minmax(300px,380px)] ${stacked ? 'landscape:flex landscape:flex-col' : ''}`}>
-      <div className="flex flex-col gap-2">
-        {names.map((n, i) => (
-          <button
-            key={i}
-            type="button"
-            onClick={() => ((activeRef.current = i), setActive(i))}
-            className={`flex min-h-16 items-center justify-between gap-3 rounded-lg border-4 px-4 text-left ${
-              i === active ? 'border-accent bg-surface' : 'border-line bg-bg'
-            }`}
-          >
-            <span className="flex min-w-0 flex-col">
-              <span className="text-lg font-bold">{n || `Ratownik ${i + 1}`}</span>
-              {extra && <span className="text-sm text-muted">{extra(i)}</span>}
-            </span>
-            <span className="tabular min-w-24 shrink-0 text-right text-4xl font-black">
+    <div className="flex flex-col gap-3">
+      {names.map((n, i) => (
+        <div key={i} data-pressure-field={i} className="rounded-lg border-2 border-line bg-surface p-2">
+          <p className="text-lg font-bold leading-tight">{n || `Ratownik ${i + 1}`}</p>
+          {extra && <p className="text-sm text-muted">{extra(i)}</p>}
+          <div className="mt-2 grid grid-cols-[1fr_1fr_minmax(8rem,1.5fr)_1fr_1fr] items-center gap-2">
+            {STEPS.slice(0, 2).map((d) => (
+              <button key={d} type="button" className={btn} onClick={() => change(i, d)} aria-label={`${n || `Ratownik ${i + 1}`}: ${d} bar`}>
+                −{-d}
+              </button>
+            ))}
+            <span className="tabular text-center text-5xl font-black" aria-live="polite" data-value={values[i] ?? ''}>
               {values[i] || '—'}
               <span className="ml-1 text-base font-bold text-muted">bar</span>
             </span>
-          </button>
-        ))}
-      </div>
-      <NumPad
-        onDigit={digit}
-        onBackspace={() => {
-          const a = activeRef.current
-          touchedRef.current[a] = true
-          setVal(a, (valsRef.current[a] ?? '').slice(0, -1))
-        }}
-        onNext={() => commit(valsRef.current, (activeRef.current + 1) % names.length)}
-        onStep={step}
-        onBase={prefill !== null ? () => ((touchedRef.current[activeRef.current] = false), setVal(activeRef.current, String(prefill))) : undefined}
-        baseLabel={prefill}
-      />
+            {STEPS.slice(2).map((d) => (
+              <button key={d} type="button" className={btn} onClick={() => change(i, d)} aria-label={`${n || `Ratownik ${i + 1}`}: +${d} bar`}>
+                +{d}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
