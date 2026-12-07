@@ -30,6 +30,7 @@ with sync_playwright() as p:
     dlg(page).get_by_role("button", name="Zamknij").click()
 
     new_rota(page, ["Michał", "Paweł"], [310, 300])
+    ok(card(page, "Rota 1").get_attribute("data-plakietka") == "W STREFIE" and card(page, "Rota 1").get_by_text("W STREFIE", exact=True).count() == 1, "po WEJŚCIU plakietka „W STREFIE”")
     new_rota(page, ["Kuba", "Tomek"], [300, 300])
     page.get_by_role("button", name="Rota", exact=True).click()
     dlg(page).get_by_placeholder("Ratownik 1").fill("Ewa")
@@ -63,6 +64,8 @@ with sync_playwright() as p:
     ok(dlg(page).get_by_label("WYCOFAJ 110 bar").count() == 1, "PRACA 250 → nagłówek WYCOFAJ 110 na żywo")
     dlg(page).get_by_role("button", name="ZAPISZ PRACĘ").click()
     wait_ok(lambda: card_vals(page, "Rota 1")[:2] == (250, 110), "karta Roty 1: NAJNIŻSZE 250, WYCOFAJ 110 (przykład WSZP)")
+    ok(card(page, "Rota 1").get_by_text("PRACA", exact=True).count() == 1 and card(page, "Rota 1").get_by_text("W STREFIE", exact=True).count() == 0, "po zapisaniu PRACY plakietka „PRACA” zamiast „W STREFIE” (07.12)")
+    ok(card(page, "Rota 2").get_attribute("data-plakietka") == "W STREFIE", "rota bez PRACY nadal „W STREFIE”")
 
     # +2:05 → alarm kontroli rot 2 i 3 (WEJŚCIE 12:45 + 5 min)
     page.clock.fast_forward("02:05")
@@ -127,6 +130,7 @@ with sync_playwright() as p:
     ok(dlg(page).inner_text().startswith("Wycofanie roty – Rota 2"), "okno ręcznego Wycofania")
     dlg(page).get_by_role("button", name="WYCOFANIE ROTY").click()
     wait_ok(lambda: page.get_by_role("dialog").count() == 0, "Wycofanie zapisane bez wpisu ciśnienia")
+    ok(card(page, "Rota 2").get_attribute("data-plakietka") == "WYCOFUJE SIĘ", "po Wycofaniu plakietka „WYCOFUJE SIĘ”")
 
     # WEJŚCIE RA
     page.locator("article", has_text="W GOTOWOŚCI").get_by_role("button", name="WEJŚCIE RA").click()

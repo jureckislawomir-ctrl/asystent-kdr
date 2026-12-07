@@ -7,6 +7,8 @@ import { removeStandbyRA } from './db'
 
 const STATUS = {
   in: { text: 'W STREFIE', cls: 'border-ok text-ok' },
+  // po zapisaniu PRACY (punktu pracy) – decyzja użytkownika 07.12, 0.2.18
+  work: { text: 'PRACA', cls: 'border-ok text-ok' },
   withdrawing: { text: 'WYCOFUJE SIĘ', cls: 'border-warn text-warn' },
   standby: { text: 'W GOTOWOŚCI', cls: 'border-line text-fg' },
   out: { text: 'WYSZŁA', cls: 'border-line text-muted' },
@@ -35,7 +37,7 @@ export function RotaCard({ rota }) {
   const due = nextCheckDue(rota, settings.intervalMin)
   const left = due ? due - now : null
   const overdue = left !== null && left <= 0
-  const st = STATUS[rota.status]
+  const st = STATUS[rota.status === 'in' && hasWp ? 'work' : rota.status]
   const names = rota.members.filter(Boolean).join(' · ') || 'Ratownicy nieokreśleni'
   const active = rota.status === 'in' || rota.status === 'withdrawing'
 
@@ -45,6 +47,7 @@ export function RotaCard({ rota }) {
       data-najnizsze={rs.pressure ?? ''}
       data-wycofaj={rs.prognosis ?? ''}
       data-stan={worst}
+      data-plakietka={st.text}
       className={`flex flex-col gap-2 rounded-xl border-4 bg-surface p-2 ${
         overdue || worst === 'reached' ? 'border-alarm' : worst === 'near' ? 'border-warn' : 'border-line'
       }`}
