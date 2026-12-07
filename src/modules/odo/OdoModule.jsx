@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, ScrollText, Settings, Flag, History, ArrowLeft, Share2, Printer, Trash2, FileText, Gauge, BellOff } from 'lucide-react'
+import { Plus, ScrollText, Settings, Flag, History, ArrowLeft, Share2, Printer, Trash2, FileText, Gauge, BellOff, Users } from 'lucide-react'
 import { Btn, Dialog } from '../../components/ui'
 import { useOdo } from './OdoContext'
 import { RotaCard, RAPlaceholder, OutRow } from './RotaCard'
@@ -23,6 +23,8 @@ function Board({ setView }) {
   const active = rotas.filter((r) => ACTIVE_STATUSES.includes(r.status)).sort((a, b) => entryAt(a) - entryAt(b))
   const standbyRA = rotas.filter((r) => r.status === 'standby')
   const out = rotas.filter((r) => r.status === 'out')
+  // liczba ratowników w strefie: roty i RA po WEJŚCIU, przed wyjściem (decyzja użytkownika 07.12, 0.2.19)
+  const inZone = active.reduce((n, r) => n + r.members.length, 0)
   // napisy na przyciskach tylko na szerokim ekranie; w pionie same ikony (z opisem dla czytnika)
   const lbl = (t) => <span className="hidden lg:inline">{t}</span>
 
@@ -32,6 +34,15 @@ function Board({ setView }) {
         <h1 className="flex shrink-0 items-center gap-2 text-xl font-black">
           <Gauge size={26} /> ODO
         </h1>
+        {active.length > 0 && (
+          <span
+            data-w-strefie={inZone}
+            aria-label={`W strefie: ${inZone} os.`}
+            className="tabular flex shrink-0 items-center gap-1 rounded-lg border-2 border-line px-2 py-1 text-lg font-black"
+          >
+            <Users size={22} /> <span className="hidden lg:inline">W strefie:</span> {inZone} os.
+          </span>
+        )}
         {/* roty po wyjściu – w pasku tytułu, jedna linia (szczegóły w raporcie) */}
         <section aria-label="Wyszły ze strefy" className="mr-auto flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
           {out.length > 0 && (

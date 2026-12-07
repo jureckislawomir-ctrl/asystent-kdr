@@ -1,8 +1,10 @@
-# Wersja 0.2.18 – plakietka „PRACA” na karcie roty
+# Wersja 0.2.19 – licznik „W strefie” i ostatnie odczyty w KONTROLI
 Status: GOTOWE DO TESTU NA TABLECIE
-Rundy poprawek: 0/5 · verify: logika 115/115, odo 46/46, robust 17/17, fit 26/26, praca 11/11, bateria 5/5, dotyk 5/5
+Rundy poprawek: 1/5 (błąd w samym teście – nazwa zmiennej) · verify: logika 115/115, odo 53/53, robust 17/17, fit 31/31, praca 11/11, bateria 5/5, dotyk 5/5
 Co zrobiono:
-- Plakietka obok nazwy roty: „W STREFIE” po WEJŚCIU → „PRACA” po zapisaniu PRACY → „WYCOFUJE SIĘ” po Wycofaniu (ma pierwszeństwo).
-- Decyzja wpisana do CLAUDE.md (07.12), 4 nowe sprawdzenia w check_odo.
-Sprawdź na tablecie: zaktualizuj aplikację („Dostępna nowa wersja”), wprowadź rotę, zapisz PRACĘ – plakietka zmienia się na „PRACA”.
-Do decyzji: pozostałe pomysły z Pomocnika 998 (licznik „W strefie: N os.”, ostrzeżenie o szybszym spadku, ostatnie odczyty w KONTROLI).
+- Pasek ODO: „W strefie: N os.” (w pionie „N os.”) – ratownicy rot i RA po WEJŚCIU; RA w gotowości się nie liczy, wycofujące się tak.
+- Okno KONTROLA: „Ostatnie odczyty” – 3 ostatnie (godzina, WEJŚCIE/PRACA/kontrola, najniższe) w jednej linii.
+- Bez ostrzeżenia o szybszym spadku (decyzja 07.12).
+- check_fit sprawdza też okno KONTROLA z 3 odczytami i przewijanie w poziomie – mieści się na wszystkich 5 rozmiarach.
+Sprawdź na tablecie: zaktualizuj aplikację; wprowadź 2–3 roty – licznik w pasku; zrób PRACĘ i 2 kontrole – w trzeciej KONTROLI widać 3 odczyty, okno bez przewijania.
+Do decyzji: brak

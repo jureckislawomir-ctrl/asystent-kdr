@@ -41,6 +41,9 @@ with sync_playwright() as p:
     page.get_by_role("dialog").wait_for(state="detached")
 
     ok(page.evaluate("window.__notifAsked") == 0, "zapis roty nie pyta o zgodę na powiadomienia")
+    strefa = lambda: page.locator("[data-w-strefie]").get_attribute("data-w-strefie") if page.locator("[data-w-strefie]").count() else None
+    ok(strefa() == "6", f"„W strefie: 6 os.” – 3 roty po 2, RA w gotowości się nie liczy ({strefa()})")
+    ok(page.get_by_label("W strefie: 6 os.").count() == 1, "licznik osób w pasku ODO z opisem")
     ok(card_vals(page, "Rota 1")[:2] == (300, 180), f"Rota 1 310/300 bez PRACY → NAJNIŻSZE 300, WYCOFAJ 180 {card_vals(page, 'Rota 1')}")
     ok(card_vals(page, "Rota 3")[:2] == (260, 160), f"Rota 3 290/260 → WYCOFAJ 160 {card_vals(page, 'Rota 3')}")
     page.screenshot(path=f"{OUT}/odo-board-day.png")
@@ -76,6 +79,7 @@ with sync_playwright() as p:
     page.get_by_role("alertdialog").get_by_role("button", name="WPISZ KONTROLĘ").first.click()
     ok(dlg(page).inner_text().startswith("Kontrola ciśnienia – Rota 2"), "z alarmu otwiera się kontrola Roty 2")
     ok(field_value(page, 0) == 300, "kontrola startuje od ostatniego najniższego (300)")
+    ok("12:45 WEJŚCIE 300" in dlg(page).locator("[data-ostatnie-odczyty]").inner_text(), "KONTROLA: ostatnie odczyty – WEJŚCIE 12:45 300")
     ok(dlg(page).get_by_role("button", name="ZAPISZ (bez zmian)").count() == 1, "przycisk „ZAPISZ (bez zmian)”")
     set_pressure(page, 0, 250)
     dlg(page).get_by_role("button", name="ZAPISZ", exact=True).click()
@@ -100,6 +104,8 @@ with sync_playwright() as p:
 
     # Rota 1: 120 przy WYCOFAJ 110 → tylko ostrzeżenie, bez okna decyzji
     card(page, "Rota 1").get_by_role("button", name="KONTROLA").click()
+    last = dlg(page).locator("[data-ostatnie-odczyty]").inner_text()
+    ok("WEJŚCIE 300" in last and "12:48 PRACA 250" in last, f"KONTROLA: ostatnie odczyty z PRACĄ 12:48 ({last})")
     set_pressure(page, 0, 120)
     ok(dlg(page).get_by_text(re.compile("NIE DOPUŚĆ DO GWIZDKA")).count() >= 1, "okno kontroli: 120/110 → „NIE DOPUŚĆ DO GWIZDKA”")
     dlg(page).get_by_role("button", name="ZAPISZ", exact=True).click()
@@ -109,6 +115,9 @@ with sync_playwright() as p:
     # Rota 1: 110 = WYCOFAJ → decyzja KDR, kontynuacja z powodem
     page.clock.fast_forward("02:00")
     card(page, "Rota 1").get_by_role("button", name="KONTROLA").click()
+    last = dlg(page).locator("[data-ostatnie-odczyty]").inner_text()
+    ok("PRACA 250" in last and "kontrola 120" in last and last.count("bar") == 0 and len([x for x in ["WEJŚCIE", "PRACA", "kontrola"] if x in last]) == 3,
+       f"KONTROLA: 3 ostatnie odczyty (WEJŚCIE, PRACA, kontrola 120) ({last})")
     set_pressure(page, 0, 110)
     dlg(page).get_by_role("button", name="ZAPISZ", exact=True).click()
     wait_ok(lambda: "Decyzja KDR – Rota 1" in dlg(page).inner_text(), "110/110 → okno decyzji KDR")
@@ -124,6 +133,7 @@ with sync_playwright() as p:
     dlg(page).get_by_role("button", name="ZAPISZ WYJŚCIE").click()
     wait_ok(lambda: page.locator('section[aria-label="Wyszły ze strefy"]').get_by_text("Rota 1").count() >= 1 and page.get_by_role("dialog").count() == 0,
             "Rota 1 w pasku „Wyszły:”")
+    ok(strefa() == "4", f"po wyjściu Roty 1 w strefie 4 os. ({strefa()})")
 
     # ręczne Wycofanie Roty 2 bez wpisu ciśnienia (nie czeka na wpis)
     card(page, "Rota 2").get_by_role("button", name=re.compile("Wycofanie")).click()
@@ -138,6 +148,7 @@ with sync_playwright() as p:
         dlg(page).get_by_role("button", name=re.compile(w)).click()
     dlg(page).get_by_role("button", name="WEJŚCIE RA").click()
     wait_ok(lambda: page.get_by_text("NIEWYZNACZONA").count() == 1, "po wejściu RA przypomnienie o nowej RA")
+    ok(strefa() == "6", f"po WEJŚCIU RA w strefie 6 os. (wycofująca się Rota 2 nadal w strefie) ({strefa()})")
 
     # offline + przeładowanie: dane zostają
     ctx.set_offline(True)

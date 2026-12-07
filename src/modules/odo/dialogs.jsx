@@ -276,6 +276,23 @@ function startValues(type, rota, settings) {
   return type === 'exit' ? rota.members.map(() => v) : [v]
 }
 
+const READING_LABEL = { entry: 'WEJŚCIE', workpoint: 'PRACA', check: 'kontrola', exit: 'wyjście' }
+
+/** Ostatnie odczyty roty w jednej linii (okno KONTROLA, decyzja użytkownika 07.12, 0.2.19) – bez przewijania. */
+function LastReadings({ rota, n = 3 }) {
+  const last = rota.readings.slice(-n)
+  return (
+    <p className="tabular flex flex-wrap items-baseline gap-x-3 rounded-lg border-2 border-line px-3 py-1 text-lg" data-ostatnie-odczyty>
+      <span className="text-sm font-bold uppercase text-muted">Ostatnie odczyty:</span>
+      {last.map((r, i) => (
+        <span key={i} className="whitespace-nowrap">
+          {fmtHM(r.at)} <span className="text-muted">{READING_LABEL[r.type] ?? r.type}</span> <b className="font-black">{readingMin(r) ?? '—'}</b>
+        </span>
+      ))}
+    </p>
+  )
+}
+
 const TITLES = { check: 'Kontrola ciśnienia', workpoint: 'PRACA', exit: 'Wyjście ze strefy', enterRA: 'WEJŚCIE roty asekuracyjnej' }
 
 export function PressureDialog({ type, rotaId }) {
@@ -394,6 +411,7 @@ export function PressureDialog({ type, rotaId }) {
         </div>
       ) : (
       <div className="flex flex-col gap-4">
+        {type === 'check' && <LastReadings rota={rota} />}
         {type === 'workpoint' && (
           <p className="text-muted">
             WYCOFAJ roty = {settings.reserve} + (najniższe WEJŚCIE − najniższe PRACA).
