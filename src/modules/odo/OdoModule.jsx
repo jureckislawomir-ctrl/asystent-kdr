@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, ScrollText, Settings, Flag, History, ArrowLeft, Share2, Printer, Trash2, FileText, Gauge, BellOff, Users } from 'lucide-react'
+import { Plus, ScrollText, Settings, Flag, History, ArrowLeft, Share2, Printer, Trash2, FileText, Gauge, BellOff, Users, QrCode, ScanLine } from 'lucide-react'
 import { Btn, Dialog } from '../../components/ui'
 import { useOdo } from './OdoContext'
 import { RotaCard, RAPlaceholder, OutRow } from './RotaCard'
@@ -66,13 +66,24 @@ function Board({ setView }) {
               <ScrollText size={22} /> {lbl('Dziennik')}
             </Btn>
             <Btn onClick={() => setView({ name: 'report', id: action.id, from: 'board' })} aria-label="Raport">
-              <FileText size={22} /> {lbl('Raport')}
+              {/* do 1400 px sama ikona – przy trwającej akcji pasek jest pełny */}
+              <FileText size={22} /> <span className="hidden min-[1400px]:inline">Raport</span>
             </Btn>
           </>
         )}
         <Btn onClick={() => open('settings')} aria-label="Ustawienia">
           <Settings size={22} />
         </Btn>
+        {action ? (
+          // sama ikona – pasek przy trwającej akcji jest pełny (Zakończ nie może wypaść poza ekran)
+          <Btn onClick={() => open('handoverOut')} aria-label="Przekaż kontrolę" title="Przekaż kontrolę innemu tabletowi (QR)">
+            <QrCode size={24} />
+          </Btn>
+        ) : (
+          <Btn onClick={() => open('handoverIn')} aria-label="Przejmij kontrolę">
+            <ScanLine size={22} /> {lbl('Przejmij')}
+          </Btn>
+        )}
         {action ? (
           <Btn variant="warn" onClick={() => open('endAction')} aria-label="Zakończ">
             <Flag size={22} /> {lbl('Zakończ')}
@@ -93,6 +104,9 @@ function Board({ setView }) {
             </Btn>
             <Btn className="min-h-16" onClick={() => open('assignRA')}>
               Wyznacz rotę asekuracyjną
+            </Btn>
+            <Btn className="min-h-16" onClick={() => open('handoverIn')}>
+              <ScanLine size={24} /> Przejmij kontrolę z innego tabletu (QR)
             </Btn>
           </div>
         </div>
@@ -189,6 +203,8 @@ function HistoryList({ onBack, onOpen }) {
               <span className="text-lg">
                 {fmtHM(a.startedAt)}–{fmtHM(a.endedAt)}
               </span>
+              {a.handedOverAt && <span className="rounded-md border-2 border-line px-2 text-sm font-black" data-historia="przekazana">PRZEKAZANA (QR)</span>}
+              {a.handedInAt && <span className="rounded-md border-2 border-line px-2 text-sm font-black" data-historia="przejeta">PRZEJĘTA (QR)</span>}
               <span className="ml-auto font-bold">Raport →</span>
             </button>
           </li>

@@ -9,6 +9,7 @@ import { prognosis, rotaStatus, readingMin, ACTIVE_STATUSES } from './logic'
 import { unlockAudio, testAlarm } from './audio'
 import { updateDraft } from './drafts'
 import { fmtHM } from './logic'
+import { HandoverOutDialog, HandoverInDialog } from './HandoverDialogs'
 
 /** Zapis z widocznym stanem: „Zapisywanie…”, ostrzeżenie po 3 s, komunikat błędu – nic nie ginie po cichu. */
 function useSaving() {
@@ -639,6 +640,10 @@ export function DialogHost() {
       return <SettingsDialog />
     case 'endAction':
       return <EndActionDialog />
+    case 'handoverOut':
+      return <HandoverOutDialog />
+    case 'handoverIn':
+      return <HandoverInDialog />
     default:
       return null
   }

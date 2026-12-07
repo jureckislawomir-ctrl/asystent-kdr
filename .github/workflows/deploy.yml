@@ -28,6 +28,8 @@ jobs:
       - run: npm ci
       - name: Test logiki ODO (wykres WSZP)
         run: node tools/test_odo_logic.mjs
+      - name: Test przekazania kodem QR
+        run: node tools/test_handover.mjs
       - name: Budowanie
         run: npm run build
         env:

@@ -13,12 +13,15 @@ let failed = false
 const tail = (s, n) => s.split('\n').filter((l) => l.trim()).slice(-n).join('\n')
 const run = (cmd, args, opts = {}) => spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 << 20, ...opts })
 
-// 1. logika
-let r = run('node', ['tools/test_odo_logic.mjs'])
-summary.push(`${r.status === 0 ? 'OK ' : 'ZŁE'} logika ODO (wykres WSZP): ${(r.stdout.match(/Wynik: .*/) || ['?'])[0]}`)
-if (r.status !== 0) {
-  failed = true
-  console.log(`--- logika ODO ---\n${r.stdout.split('\n').filter((l) => /BŁĄD|błąd|Error/i.test(l)).slice(0, 20).join('\n') || tail(r.stdout + r.stderr, 20)}`)
+// 1. logika – wszystkie tools/test_*.mjs (wzory WSZP, przekazanie QR, …)
+let r
+for (const t of readdirSync('tools').filter((f) => /^test_.*\.mjs$/.test(f)).sort()) {
+  r = run('node', [`tools/${t}`])
+  summary.push(`${r.status === 0 ? 'OK ' : 'ZŁE'} ${t}: ${(r.stdout.match(/Wynik: .*/) || ['przerwany'])[0]}`)
+  if (r.status !== 0) {
+    failed = true
+    console.log(`--- ${t} ---\n${r.stdout.split('\n').filter((l) => /BŁĄD|błąd|Error/i.test(l)).slice(0, 20).join('\n') || tail(r.stdout + r.stderr, 20)}`)
+  }
 }
 
 // 2. build

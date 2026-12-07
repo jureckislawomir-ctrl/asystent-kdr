@@ -1,6 +1,6 @@
 import Dexie from 'dexie'
 import { readSetting, writeSetting } from '../../lib/storage'
-import { DEFAULT_SETTINGS, joinP, fmtDuration, rotaPrognosis } from './logic'
+import { DEFAULT_SETTINGS, joinP, fmtDuration, fmtHM, rotaPrognosis } from './logic'
 
 // Baza w pamięci tabletu (IndexedDB). Dziennik (events) jest tylko dopisywany – korekta = nowy wpis.
 export const db = new Dexie('asystent-kdr')
@@ -235,3 +235,32 @@ export async function purgeOldActions(days) {
   for (const a of old) await deleteAction(a.id)
   return old.length
 }
+
+// ---------- Krok 2B: przekazanie kontroli kodem QR ----------
+/** Tablet przekazujący: po potwierdzeniu przejęcia akcja kończy się jako przekazana (bez podwójnego prowadzenia). */
+export const handOverAction = (actionId, handedAt = Date.now()) =>
+  safe(() =>
+    db.transaction('rw', db.actions, db.events, async () => {
+      await db.actions.update(actionId, { endedAt: handedAt, handedOverAt: handedAt })
+      await log(actionId, null, 'handover_out', 'PRZEKAZANIE KONTROLI ODO kodem QR na inny tablet – dalsze prowadzenie rot na tablecie przejmującym.', handedAt)
+    }),
+  )
+
+/** Tablet przejmujący: nowa akcja z rotami, odczytami i dziennikiem z paczki. Zablokowane, gdy trwa inna akcja. */
+export const importHandover = (u) =>
+  safe(() =>
+    db.transaction('rw', db.actions, db.rotas, db.events, async () => {
+      if (await getActiveAction()) throw new Error('Na tym tablecie trwa kontrola ODO – zakończ ją przed przejęciem.')
+      const now = Date.now()
+      const actionId = await db.actions.add({ startedAt: u.action.startedAt, endedAt: null, settings: u.action.settings, handedInAt: now, handedAt: u.handedAt })
+      const ids = []
+      for (const r of u.rotas) ids.push(await db.rotas.add({ ...r, actionId }))
+      for (const e of u.events) {
+        await db.events.add({ actionId, rotaId: e.rotaIndex == null ? null : ids[e.rotaIndex] ?? null, at: e.at, type: e.type, text: e.text })
+      }
+      const act = u.rotas.filter((r) => r.status === 'in' || r.status === 'withdrawing').map((r) => r.label)
+      await log(actionId, null, 'handover_in',
+        `PRZEJĘCIE KONTROLI ODO kodem QR (przekazano ${fmtHM(u.handedAt)}). W strefie: ${act.length ? act.join(', ') : 'brak rot'}.`, now)
+      return actionId
+    }),
+  )
