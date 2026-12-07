@@ -5,7 +5,7 @@ import { useOdo } from './OdoContext'
 import {
   db, createRota, assignRA, enterRA, addReading, exitRota, recordDecision, updateActionSettings, endAction,
 } from './db'
-import { prognosis, rotaStatus, readingMin, ACTIVE_STATUSES } from './logic'
+import { prognosis, rotaStatus, readingMin, ACTIVE_STATUSES, fastDrop } from './logic'
 import { unlockAudio, testAlarm } from './audio'
 import { updateDraft } from './drafts'
 import { fmtHM } from './logic'
@@ -363,6 +363,8 @@ export function PressureDialog({ type, rotaId }) {
 
   // kontrola bez zmiany względem poprzedniej – widoczne na przycisku (nie blokuje zapisu)
   const unchanged = (type === 'check' || type === 'workpoint') && nums[0] === rs.pressure
+  // szybszy spadek ciśnienia ≥ 1,5× (decyzja użytkownika 07.12, 0.2.20) – tylko w KONTROLI, obok ZAPISZ, na żywo
+  const drop = type === 'check' ? fastDrop(rota.readings, nums[0], eventAt(dialog, off)) : null
 
   const save = run(async () => {
     unlockAudio()
@@ -393,6 +395,18 @@ export function PressureDialog({ type, rotaId }) {
       onClose={close}
       footer={
         <>
+          {drop && (
+            <p
+              role="status"
+              data-szybszy-spadek={drop.ratio.toFixed(1)}
+              className="mr-auto flex min-w-0 flex-1 items-center gap-2 rounded-lg border-2 border-warn px-3 py-1 text-lg font-black leading-tight text-warn"
+            >
+              <TriangleAlert size={26} className="shrink-0" />
+              <span>
+                Spada {drop.ratio.toFixed(1).replace('.', ',')}× szybciej niż poprzednio – sprawdź wysiłek roty i szczelność sprzętu
+              </span>
+            </p>
+          )}
           <SaveStatus st={st} />
           <Btn variant="primary" className="min-w-56 text-xl" disabled={!ok || st.busy} onClick={save}>
           {st.busy ? 'Zapisywanie…' : type === 'exit' ? 'ZAPISZ WYJŚCIE' : type === 'enterRA' ? 'WEJŚCIE RA' : type === 'workpoint' ? (unchanged ? 'ZAPISZ PRACĘ (bez zmian)' : 'ZAPISZ PRACĘ') : unchanged ? 'ZAPISZ (bez zmian)' : 'ZAPISZ'}

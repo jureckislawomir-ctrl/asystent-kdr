@@ -4,25 +4,7 @@ from e2e_common import *
 
 SIZES = [(1280, 800), (1280, 720), (1280, 680), (800, 1280), (800, 1180)]
 
-OVERFLOW = """() => {
-  const vh = innerHeight, vw = innerWidth, bad = []
-  if (document.documentElement.scrollHeight > vh + 1) bad.push('strona przewija się: ' + document.documentElement.scrollHeight + ' > ' + vh)
-  if (document.documentElement.scrollWidth > vw + 1) bad.push('strona przewija się w poziomie: ' + document.documentElement.scrollWidth + ' > ' + vw)
-  for (const el of document.querySelectorAll('main button, [role=dialog] button')) {
-    const r = el.getBoundingClientRect()
-    if (r.width > 0 && (r.right > vw + 1 || r.left < -1)) bad.push('przycisk poza ekranem: ' + (el.innerText.trim() || el.getAttribute('aria-label')))
-  }
-  for (const el of document.querySelectorAll('main *, [role=dialog] *')) {
-    const s = getComputedStyle(el)
-    if (/(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1 && el.clientHeight > 0)
-      bad.push('przewijany element: ' + (el.getAttribute('aria-label') || el.tagName) + ' ' + el.scrollHeight + '>' + el.clientHeight)
-  }
-  for (const el of document.querySelectorAll('article[data-rota], [role=dialog]')) {
-    const r = el.getBoundingClientRect()
-    if (r.bottom > vh + 1 || r.right > vw + 1) bad.push('poza ekranem: ' + (el.dataset.rota || el.getAttribute('aria-label') || 'okno'))
-  }
-  return bad
-}"""
+
 
 with sync_playwright() as p:
     b, ctx, page, errors = launch(p)

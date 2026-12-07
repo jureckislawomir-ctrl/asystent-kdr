@@ -1,10 +1,10 @@
-# Wersja 0.2.19 – licznik „W strefie” i ostatnie odczyty w KONTROLI
+# Wersja 0.2.20 – ostrzeżenie o szybszym spadku ciśnienia (≥ 1,5×) w oknie KONTROLA
 Status: GOTOWE DO TESTU NA TABLECIE
-Rundy poprawek: 1/5 (błąd w samym teście – nazwa zmiennej) · verify: logika 115/115, odo 53/53, robust 17/17, fit 31/31, praca 11/11, bateria 5/5, dotyk 5/5
+Rundy poprawek: 3/5 (wszystkie w nowym teście: alarm po 5 min, granica 1,49×, okno decyzji przy 180 – aplikacja za każdym razem działała dobrze) · verify: logika 121/121, odo 53/53, fit 31/31, spadek 16/16, robust 17/17, praca 11/11, bateria 5/5, dotyk 5/5
 Co zrobiono:
-- Pasek ODO: „W strefie: N os.” (w pionie „N os.”) – ratownicy rot i RA po WEJŚCIU; RA w gotowości się nie liczy, wycofujące się tak.
-- Okno KONTROLA: „Ostatnie odczyty” – 3 ostatnie (godzina, WEJŚCIE/PRACA/kontrola, najniższe) w jednej linii.
-- Bez ostrzeżenia o szybszym spadku (decyzja 07.12).
-- check_fit sprawdza też okno KONTROLA z 3 odczytami i przewijanie w poziomie – mieści się na wszystkich 5 rozmiarach.
-Sprawdź na tablecie: zaktualizuj aplikację; wprowadź 2–3 roty – licznik w pasku; zrób PRACĘ i 2 kontrole – w trzeciej KONTROLI widać 3 odczyty, okno bez przewijania.
+- Obok ZAPISZ w oknie KONTROLA: „Spada X× szybciej niż poprzednio – sprawdź wysiłek roty i szczelność sprzętu”, na żywo przy zmianie ±.
+- Próg 1,5×: tempo od ostatniego odczytu do ustawianej wartości vs tempo poprzedniego odcinka (najniższe w rocie).
+- Bez ostrzeżenia: pierwsza kontrola (brak poprzedniego odcinka), brak spadku, odcinek < 1 min. Nie blokuje zapisu, nie ma go na karcie.
+- Okno z ostrzeżeniem mieści się bez przewijania na 5 rozmiarach (poziom i pion).
+Sprawdź na tablecie: rota → kontrola po ~5 min (np. 250) → kontrola po ~4 min, schodź −10: ostrzeżenie pojawia się od ok. 190 i znika po powrocie wyżej.
 Do decyzji: brak

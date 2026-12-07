@@ -122,5 +122,31 @@ def new_rota(page, names, pressures, spolem=True):
     page.get_by_role("dialog").wait_for(state="detached", timeout=5000)
 
 
-__all__ = ["sync_playwright", "CHROME", "re", "URL", "OUT", "SPOLEM", "ok", "wait_ok", "finish", "launch", "fresh_odo", "dlg",
+# brak przewijania: strona, przewijane elementy, karty i okna poza ekranem, przyciski poza szerokością
+OVERFLOW = """() => {
+  const vh = innerHeight, vw = innerWidth, bad = []
+  if (document.documentElement.scrollHeight > vh + 1) bad.push('strona przewija się: ' + document.documentElement.scrollHeight + ' > ' + vh)
+  if (document.documentElement.scrollWidth > vw + 1) bad.push('strona przewija się w poziomie: ' + document.documentElement.scrollWidth + ' > ' + vw)
+  for (const el of document.querySelectorAll('main button, [role=dialog] button')) {
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && (r.right > vw + 1 || r.left < -1)) bad.push('przycisk poza ekranem: ' + (el.innerText.trim() || el.getAttribute('aria-label')))
+  }
+  for (const el of document.querySelectorAll('main *, [role=dialog] *')) {
+    const s = getComputedStyle(el)
+    if (/(auto|scroll)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1 && el.clientHeight > 0)
+      bad.push('przewijany element: ' + (el.getAttribute('aria-label') || el.tagName) + ' ' + el.scrollHeight + '>' + el.clientHeight)
+  }
+  for (const el of document.querySelectorAll('article[data-rota], [role=dialog]')) {
+    const r = el.getBoundingClientRect()
+    if (r.bottom > vh + 1 || r.right > vw + 1) bad.push('poza ekranem: ' + (el.dataset.rota || el.getAttribute('aria-label') || 'okno'))
+  }
+  return bad
+}"""
+
+
+def no_scroll(page):
+    return page.evaluate(OVERFLOW)
+
+
+__all__ = ["OVERFLOW", "no_scroll", "sync_playwright", "CHROME", "re", "URL", "OUT", "SPOLEM", "ok", "wait_ok", "finish", "launch", "fresh_odo", "dlg",
            "field_value", "set_pressure", "set_pressures", "card", "card_vals", "new_rota"]

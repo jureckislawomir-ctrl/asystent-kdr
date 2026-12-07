@@ -1,6 +1,6 @@
 // Test logiki ODO z wykresem prognozowania WSZP (str. 15/20 „Zbioru dobrych praktyk…”, KW PSP Poznań 2023).
 // Wartości przepisane ręcznie z wykresu. Uruchom: node tools/test_odo_logic.mjs
-import { prognosis, memberState, nextCheckDue, estimateMinutesToPrognosis, rotaStatus, readingMin } from '../src/modules/odo/logic.js'
+import { prognosis, memberState, nextCheckDue, estimateMinutesToPrognosis, rotaStatus, readingMin, fastDrop } from '../src/modules/odo/logic.js'
 
 const COLS = [330, 320, 310, 300, 290, 280, 270] // ciśnienie wejścia
 const CHART = {
@@ -80,6 +80,16 @@ check(rotaStatus({ members: ['A', 'B'], readings: [{ type: 'entry', at: t0, p: [
   'stary wpis PRACY z dwoma polami → od najniższych: 60 + (300 − 250) = 110')
 check(rotaStatus({ members: ['A', 'B'], readings: [{ type: 'entry', at: t0, p: [300, 300] }, { type: 'workpoint', at: t0, p: [250] }] }, S).prognosis === 110,
   'równe WEJŚCIA 300/300, PRACA 250 → 110 (jak wykres WSZP)')
+
+// szybszy spadek (07.12): 300 → 250 w 5 min = 10 bar/min; dalej 4 min
+const M = 60_000
+const fd = [{ type: 'entry', at: t0, p: [310, 300] }, { type: 'check', at: t0 + 5 * M, p: [250] }]
+check(fastDrop(fd, 190, t0 + 9 * M)?.ratio === 1.5, 'spadek 250 → 190 w 4 min = 15 bar/min = 1,5× → ostrzeżenie')
+check(fastDrop(fd, 200, t0 + 9 * M) === null, 'spadek 250 → 200 w 4 min = 12,5 bar/min = 1,25× → brak ostrzeżenia')
+check(fastDrop(fd, 250, t0 + 9 * M) === null, 'bez zmiany ciśnienia → brak ostrzeżenia')
+check(fastDrop(fd.slice(0, 1), 200, t0 + 5 * M) === null, 'tylko WEJŚCIE (brak poprzedniego odcinka) → brak ostrzeżenia')
+check(fastDrop(fd, 200, t0 + 5 * M + 30_000) === null, 'odcinek < 1 min → brak ostrzeżenia (odczyty jeden po drugim)')
+check(fastDrop([fd[0], { type: 'check', at: t0 + 5 * M, p: [300] }], 250, t0 + 10 * M) === null, 'poprzednio bez spadku → brak podstawy do porównania')
 
 console.log(`Wynik: ${ok} poprawnych, ${fail} błędów`)
 process.exit(fail ? 1 : 0)
