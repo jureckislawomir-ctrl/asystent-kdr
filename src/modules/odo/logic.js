@@ -114,27 +114,3 @@ export function fmtDuration(ms) {
 
 export const joinP = (arr) => arr.map((p) => (Number.isFinite(p) ? p : '—')).join(' / ')
 
-/**
- * Szybszy spadek ciśnienia (decyzja użytkownika 07.12, 0.2.20): tempo od ostatniego odczytu do wartości
- * wpisywanej teraz porównane z tempem z poprzedniego odcinka (oba z najniższego ciśnienia w rocie).
- * Ostrzeżenie, gdy nowe tempo ≥ FAST_DROP_FACTOR × poprzednie. Oba odcinki muszą trwać ≥ FAST_DROP_MIN_MIN minut,
- * żeby odczyty wpisane jeden po drugim nie dawały fałszywych alarmów. To nie jest prognoza czasu – tylko sygnał
- * do sprawdzenia wysiłku roty i szczelności sprzętu.
- * Zwraca { ratio, prevRate, newRate } [bar/min] albo null (brak danych / brak przyspieszenia).
- */
-export const FAST_DROP_FACTOR = 1.5
-export const FAST_DROP_MIN_MIN = 1
-export function fastDrop(readings, p, at, factor = FAST_DROP_FACTOR, minMin = FAST_DROP_MIN_MIN) {
-  const pts = (readings ?? []).filter((r) => Number.isFinite(readingMin(r)))
-  if (pts.length < 2 || !Number.isFinite(p)) return null
-  const a = pts[pts.length - 2]
-  const b = pts[pts.length - 1]
-  const prevMin = (b.at - a.at) / 60_000
-  const newMin = (at - b.at) / 60_000
-  if (prevMin < minMin || newMin < minMin) return null
-  const prevRate = (readingMin(a) - readingMin(b)) / prevMin
-  const newRate = (readingMin(b) - p) / newMin
-  if (prevRate <= 0 || newRate <= 0) return null
-  const ratio = newRate / prevRate
-  return ratio >= factor ? { ratio, prevRate, newRate } : null
-}

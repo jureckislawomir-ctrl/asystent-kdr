@@ -1,7 +1,7 @@
 """Testy odporności (od 0.2.7; wpis ciśnień przyciskami ± od 0.2.13): szkic po odświeżeniu, dwa okna,
 zablokowana baza, pasek dźwięku. Uruchom: python3 tools/check_robust.py URL"""
 from datetime import datetime
-from e2e_common import sync_playwright, re, URL, ok, finish, field_value, set_pressure, set_pressures
+from e2e_common import sync_playwright, re, URL, ok, wait_ok, finish, field_value, set_pressure, set_pressures
 
 
 with sync_playwright() as p:
@@ -67,21 +67,17 @@ with sync_playwright() as p:
     small = page.get_by_text("Dźwięk wyłączony przez przeglądarkę").count()
     ok(small == 1, "po odświeżeniu mały pasek dźwięku (nie czerwony)")
     page.clock.fast_forward("04:10")  # kontrola za < 60 s
-    page.wait_for_timeout(1200)
-    ok(page.get_by_text("DŹWIĘK ALARMÓW WYŁĄCZONY – zbliża się kontrola").count() == 1, "< 60 s do kontroli → duży czerwony pasek")
+    wait_ok(lambda: page.get_by_text("DŹWIĘK ALARMÓW WYŁĄCZONY – zbliża się kontrola").count() == 1, "< 60 s do kontroli → duży czerwony pasek", 8000)
     page.mouse.click(640, 500)  # dowolne dotknięcie
-    page.wait_for_timeout(1200)
-    ok(page.get_by_text("DŹWIĘK ALARMÓW WYŁĄCZONY").count() == 0 and page.get_by_text("Dźwięk wyłączony").count() == 0, "dowolne dotknięcie włącza dźwięk – pasek znika")
+    wait_ok(lambda: page.get_by_text("DŹWIĘK ALARMÓW WYŁĄCZONY").count() == 0 and page.get_by_text("Dźwięk wyłączony").count() == 0, "dowolne dotknięcie włącza dźwięk – pasek znika", 8000)
 
     # --- 5. dwa okna aplikacji ---
     page2 = ctx.new_page()
     page2.goto(URL + "#/pulpit")
-    page2.wait_for_timeout(1000)
-    ok(page.get_by_text("otwarta także w innym oknie").count() == 1, "pierwsze okno ostrzega o drugim")
-    ok(page2.get_by_text("otwarta także w innym oknie").count() == 1, "drugie okno ostrzega o pierwszym")
+    wait_ok(lambda: page.get_by_text("otwarta także w innym oknie").count() == 1, "pierwsze okno ostrzega o drugim", 8000)
+    wait_ok(lambda: page2.get_by_text("otwarta także w innym oknie").count() == 1, "drugie okno ostrzega o pierwszym", 8000)
     page2.close()
-    page.wait_for_timeout(500)
-    ok(page.get_by_text("otwarta także w innym oknie").count() == 0, "po zamknięciu drugiego okna ostrzeżenie znika")
+    wait_ok(lambda: page.get_by_text("otwarta także w innym oknie").count() == 0, "po zamknięciu drugiego okna ostrzeżenie znika", 8000)
 
     # --- 6. zablokowana baza (inne okno trzyma transakcję) ---
     blocker = ctx.new_page()
@@ -92,13 +88,11 @@ with sync_playwright() as p:
         q.onsuccess = () => { const st = q.result.transaction('events', 'readwrite').objectStore('events');
           const keep = () => { st.get(0).onsuccess = () => { if (Date.now() < end) keep() } }; keep() } }""")
     page.reload()
-    page.wait_for_timeout(7000)
-    ok(page.get_by_text("BAZA DANYCH NIE ODPOWIADA").count() == 1, "zablokowana baza → czerwony komunikat z instrukcją")
+    wait_ok(lambda: page.get_by_text("BAZA DANYCH NIE ODPOWIADA").count() == 1, "zablokowana baza → czerwony komunikat z instrukcją", 12000)
     blocker.close()
     page.wait_for_timeout(9000)
     page.get_by_role("button", name="Sprawdź ponownie").dispatch_event("click")
-    page.wait_for_timeout(1500)
-    ok(page.get_by_text("BAZA DANYCH NIE ODPOWIADA").count() == 0, "po zamknięciu blokującego okna „Sprawdź ponownie” – komunikat znika")
+    wait_ok(lambda: page.get_by_text("BAZA DANYCH NIE ODPOWIADA").count() == 0, "po zamknięciu blokującego okna „Sprawdź ponownie” – komunikat znika", 8000)
     b.close()
 
 finish()
