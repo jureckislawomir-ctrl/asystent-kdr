@@ -1,12 +1,14 @@
 {
   "name": "asystent-kdr",
   "private": true,
-  "version": "0.2.16",
+  "version": "0.2.17",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "verify": "node tools/verify.mjs",
+    "test:logika": "node tools/test_odo_logic.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",

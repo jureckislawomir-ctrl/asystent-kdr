@@ -1,21 +1,13 @@
-"""Testy odporności 0.2.7: szkic po odświeżeniu, dwa okna, zablokowana baza, pasek dźwięku."""
-import re
-import sys
+"""Testy odporności (od 0.2.7; wpis ciśnień przyciskami ± od 0.2.13): szkic po odświeżeniu, dwa okna,
+zablokowana baza, pasek dźwięku. Uruchom: python3 tools/check_robust.py URL"""
 from datetime import datetime
-from playwright.sync_api import sync_playwright
-
-URL = sys.argv[1]
-res = []
-
-
-def ok(c, m):
-    res.append(bool(c))
-    print(("OK   " if c else "BŁĄD ") + m)
+from e2e_common import sync_playwright, re, URL, ok, finish, field_value, set_pressure, set_pressures
 
 
 with sync_playwright() as p:
     # dźwięk wymaga gestu – jak w zwykłej karcie Chrome na tablecie
-    b = p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--autoplay-policy=user-gesture-required"])
+    from e2e_common import CHROME
+    b = p.chromium.launch(executable_path=CHROME, args=["--autoplay-policy=user-gesture-required"])
     ctx = b.new_context(viewport={"width": 1280, "height": 800}, has_touch=True)
     # atrapa Web Audio jak w Chrome na tablecie: po starcie uśpiona, budzi się tylko po geście użytkownika
     ctx.add_init_script("""(() => { class FakeCtx { constructor() { this.state = 'suspended'; this.currentTime = 0; this.destination = {} }
@@ -31,16 +23,12 @@ with sync_playwright() as p:
     page.wait_for_timeout(500)
     dlg = lambda: page.get_by_role("dialog").last
 
-    def digits(s):
-        for ch in s:
-            dlg().get_by_role("button", name=ch, exact=True).click()
-
     # --- 1. odświeżenie w trakcie wpisu nowej roty ---
     page.get_by_role("button", name=re.compile("Nowa rota")).click()
     dlg().get_by_placeholder("Ratownik 1").fill("Michał")
     dlg().get_by_placeholder("Ratownik 2").fill("Paweł")
     dlg().get_by_role("button", name=re.compile("Sygnalizatory")).click()
-    digits("310300")
+    set_pressures(page, [310, 300])
     page.clock.fast_forward("02:00")  # mija czas – godzina WEJŚCIA ma zostać pierwotna (9:00)
     page.reload()
     page.wait_for_timeout(800)
@@ -48,7 +36,7 @@ with sync_playwright() as p:
     txt = d.inner_text()
     ok("Przywrócono niezapisany wpis z 09:00" in txt, "po odświeżeniu okno nowej roty wraca z informacją")
     ok(d.get_by_placeholder("Ratownik 1").input_value() == "Michał", "imię ratownika przywrócone")
-    ok("310" in txt and "300" in txt, "ciśnienia przywrócone")
+    ok(field_value(page, 0) == 310 and field_value(page, 1) == 300, "ciśnienia przywrócone (310/300)")
     ok("09:00" in txt and "pierwotna" in txt, "godzina WEJŚCIA pierwotna (09:00)")
     d.get_by_role("button", name=re.compile("^WEJŚCIE")).click()
     page.get_by_role("dialog").wait_for(state="detached")
@@ -57,14 +45,14 @@ with sync_playwright() as p:
     # --- 2. odświeżenie w trakcie kontroli ---
     card = page.locator("article", has_text="Rota 1")
     card.get_by_role("button", name="KONTROLA").click()
-    digits("200")
+    set_pressure(page, 0, 200)
     page.reload()
     page.wait_for_timeout(800)
-    ok("Kontrola ciśnienia – Rota 1" in dlg().inner_text() and "200" in dlg().inner_text(), "okno kontroli wraca po odświeżeniu z wpisanym 200")
-    digits("120")
-    dlg().get_by_role("button", name="ZAPISZ").click()
+    ok("Kontrola ciśnienia – Rota 1" in dlg().inner_text() and field_value(page, 0) == 200, "okno kontroli wraca po odświeżeniu z wpisanym 200")
+    set_pressure(page, 0, 120)
+    dlg().get_by_role("button", name="ZAPISZ", exact=True).click()
     page.wait_for_timeout(300)
-    ok("Decyzja KDR – Rota 1" in dlg().inner_text(), "Paweł 120/180 → decyzja KDR")
+    ok("Decyzja KDR – Rota 1" in dlg().inner_text(), "najniższe 120 przy WYCOFAJ 180 → decyzja KDR")
     # --- 3. odświeżenie przy decyzji KDR ---
     page.reload()
     page.wait_for_timeout(800)
@@ -113,4 +101,4 @@ with sync_playwright() as p:
     ok(page.get_by_text("BAZA DANYCH NIE ODPOWIADA").count() == 0, "po zamknięciu blokującego okna „Sprawdź ponownie” – komunikat znika")
     b.close()
 
-print(f"\nWynik: {sum(res)}/{len(res)}")
+finish()

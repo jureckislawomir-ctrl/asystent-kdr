@@ -41,6 +41,10 @@ export function RotaCard({ rota }) {
 
   return (
     <article
+      data-rota={rota.label}
+      data-najnizsze={rs.pressure ?? ''}
+      data-wycofaj={rs.prognosis ?? ''}
+      data-stan={worst}
       className={`flex flex-col gap-2 rounded-xl border-4 bg-surface p-2 ${
         overdue || worst === 'reached' ? 'border-alarm' : worst === 'near' ? 'border-warn' : 'border-line'
       }`}

@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Edit",
+      "Write",
+      "Bash(npm run:*)",
+      "Bash(npm ci:*)",
+      "Bash(npm install:*)",
+      "Bash(npx vite:*)",
+      "Bash(node tools/:*)",
+      "Bash(python3 tools/:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git log:*)"
+    ],
+    "deny": [
+      "Bash(rm -rf:*)",
+      "Bash(git push --force:*)"
+    ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "node tools/stop-gate.mjs --reset" }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "node tools/stop-gate.mjs", "timeout": 900 }] }
+    ]
+  }
+}

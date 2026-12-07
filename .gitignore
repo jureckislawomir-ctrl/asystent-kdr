@@ -2,3 +2,5 @@ node_modules/
 dist/
 *.log
 .DS_Store
+.claude/.rundy.json
+tools/__pycache__/

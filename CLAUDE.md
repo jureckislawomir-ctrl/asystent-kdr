@@ -37,7 +37,7 @@ Poprawki w zatwierdzonych krokach są dozwolone, jeśli wymaga ich bieżący kro
   - **Wpis ciśnień bez klawiatury (decyzja użytkownika 01.12, 0.2.13):** każde pole ma przyciski **−50 / −10 / +10 / +50** i startuje od wartości wyjściowej: WEJŚCIE (rota, RA) – **300 bar** (ustawienie „Ciśnienie bazowe przy WEJŚCIU”); kontrola, PRACA, wyjście, Wycofanie – **ostatnie najniższe ciśnienie w rocie** (przy pierwszej kontroli/PRACY = najniższe WEJŚCIE). Kontrola bez zmiany → przycisk „ZAPISZ (bez zmian)” (nie blokuje). Wycofanie: nowy odczyt zapisywany tylko po zmianie ±. Klawiatura numeryczna usunięta.
   - **Ciśnienie nie może wzrosnąć (decyzja użytkownika 01.12, 0.2.14):** w kontroli, PRACY i Wycofaniu limit = ostatnio wpisane najniższe w rocie; przy wyjściu limit dla ratownika = jego ostatnia własna wartość (WEJŚCIE, bo dalsze odczyty są dla całej roty). +10/+50 zablokowane na limicie, z komunikatem.
   - **Blisko WYCOFAJ (decyzja użytkownika 01.12, 0.2.14):** bez okna decyzji – tylko ostrzeżenie „NIE DOPUŚĆ DO GWIZDKA” na karcie i w oknie kontroli. Okno decyzji KDR otwiera się dopiero po osiągnięciu WYCOFAJ.
-  - **WYCOFAJ w nagłówku okna KONTROLA i PRACA (decyzja użytkownika 01.12, 0.2.15):** duży napis „WYCOFAJ X”. W PRACY nagłówek i podpowiedź zawsze pokazują wartość, która zostanie zapisana (R + najniższe WEJŚCIE − ustawiona PRACA), przeliczaną na bieżąco (poprawka 0.2.16 – wcześniej przed zmianą ± nagłówek pokazywał stare WYCOFAJ). Gdy PRACA = najniższe WEJŚCIE: ostrzeżenie „PRACA = WEJŚCIE → WYCOFAJ = rezerwa” i przycisk „ZAPISZ PRACĘ (bez zmian)” (nie blokuje). Test: tools/check_praca.py (5 scenariuszy, 29/29).
+  - **WYCOFAJ w nagłówku okna KONTROLA i PRACA (decyzja użytkownika 01.12, 0.2.15):** duży napis „WYCOFAJ X”. W PRACY nagłówek i podpowiedź zawsze pokazują wartość, która zostanie zapisana (R + najniższe WEJŚCIE − ustawiona PRACA), przeliczaną na bieżąco (poprawka 0.2.16 – wcześniej przed zmianą ± nagłówek pokazywał stare WYCOFAJ). Gdy PRACA = najniższe WEJŚCIE: ostrzeżenie „PRACA = WEJŚCIE → WYCOFAJ = rezerwa” i przycisk „ZAPISZ PRACĘ (bez zmian)” (nie blokuje). Test: tools/check_praca.py (5 scenariuszy).
   - **Roty po wyjściu (0.2.14):** znaczniki „Wyszły:” w pasku tytułu ODO (jedna linia), tablica bez przewijania.
   - **Karta roty (0.2.9; 0.2.12 – wypełnia wysokość ekranu, decyzja użytkownika):** nazwa + ratownicy, „Kontrola za”, NAJNIŻSZE vs WYCOFAJ roty, WEJŚCIE i czas w strefie, przyciski KONTROLA / PRACA / Wyjście / Wycofanie (na dole karty). Liczby rosną z wysokością ekranu (vh/vw); w poziomie NAJNIŻSZE i WYCOFAJ jedno pod drugim, w pionie obok siebie. Szacunek czasu do WYCOFAJ usunięty z karty (uproszczenie).
   - **Wycofanie (ręczne, 0.2.10):** okno z polem „Wprowadź NAJNIŻSZE ciśnienie w rocie” – zapisywane jako kontrola + decyzja KDR o wycofaniu; pole **nieobowiązkowe** (wycofanie nie może czekać na wpis).
@@ -94,4 +94,33 @@ Tablet pobiera aplikację raz przez Wi-Fi, później działa bez sieci. Capacito
 
 ## 5. Status
 - KROK 1: **zatwierdzony** 26.11.2026 (wersja 0.1.6, Galaxy Tab Active5 Pro, Android 16).
-- KROK 2: oddany do testów (wersja 0.2.16, GitHub Pages), czeka na „ZATWIERDZAM KROK 2”. Testy automatyczne: tools/test_odo_logic.mjs (115/115, w tym 105 komórek wykresu WSZP), tools/check_odo.py (42/42), tools/check_robust.py (18/18), tools/check_fit.py (0 problemów), tools/check_battery.py (5/5), tools/check_praca.py (29/29), tools/check_touch.py (skrypty .py poza repozytorium, w /home/claude/tools).
+- KROK 2: oddany do testów (wersja 0.2.17, GitHub Pages; 0.2.17 = tylko testy i zestaw agentów, działanie jak 0.2.16), czeka na „ZATWIERDZAM KROK 2”. Testy automatyczne (`npm run verify`, stan 07.12.2026): logika WSZP 115/115 (w tym 105 komórek wykresu), check_odo 42/42, check_robust 17/17, check_fit 26/26, check_praca 11/11, check_battery 5/5, check_touch 5/5. Wszystkie testy są w repozytorium (07.12: przepisane na wpis ciśnień przyciskami ± i aktualne zasady WYCOFAJ; check_fit/praca/battery odtworzone – wcześniej leżały poza repo i zaginęły).
+
+## 6. Praca agentów – pętla testów (od 07.12.2026, decyzja użytkownika: agenci sami poprawiają błędy)
+Użytkownik nie chce poprawiać błędów runda po rundzie. W obrębie bieżącego kroku agent poprawia SAM, aż testy przejdą.
+Żelazna zasada z rozdz. 2 obowiązuje dalej: nowy krok dopiero po „ZATWIERDZAM KROK X”.
+
+**Jedno polecenie sprawdza wszystko:** `npm run verify` (logika WSZP → build → testy ekranu `tools/check_*.py` na zbudowanej wersji).
+Wypisuje tylko podsumowanie i linie z błędami. `npm run verify -- check_odo` – tylko wybrane testy ekranu.
+
+**Pętla przy każdym kroku lub poprawce:**
+1. Nowy krok: subagent **tester** pisze testy z wymagań kroku (rozdz. 3), zanim powstanie kod.
+2. Implementacja → `npm run verify` → poprawki → znowu verify. Maks. 5 rund; bramka (`tools/stop-gate.mjs`, hook „Stop”) nie wypuszcza agenta z czerwonymi testami.
+3. Zielone → subagent **tester**: „sprawdź krok N” (niezależna kontrola, wymagania bez testu).
+4. Podbij wersję w package.json, commit, push (publikacja na GitHub Pages).
+5. Nadpisz `RAPORT.md` (maks. 20 linii) – to jedyne, co czyta użytkownik.
+
+**Zakazy:** nie osłabiaj testu, żeby przeszedł (usuwanie asercji, zmiana oczekiwanej liczby). Jeśli test jest sprzeczny z decyzją użytkownika w CLAUDE.md – popraw test i napisz o tym w RAPORT.md. Liczby z metodyki (WSZP, poradnik KDR, ADR) pochodzą wyłącznie ze źródła wskazanego w CLAUDE.md – nigdy z pamięci modelu.
+Każda nowa decyzja użytkownika = wpis w CLAUDE.md z datą + asercja w teście.
+
+**Oszczędzanie tokenów:** czytaj tylko pliki, których dotyczy zmiana; `git diff` zamiast ponownego czytania; nie wklejaj logów – verify już je skraca; zrzuty ekranu w /tmp/kdr-zrzuty oglądaj tylko przy problemie z wyglądem.
+
+**Format RAPORT.md (nadpisywany):**
+```
+# Wersja X.Y.Z – <co zmieniono>
+Status: GOTOWE DO TESTU NA TABLECIE / ZABLOKOWANE
+Rundy poprawek: X/5 · verify: <podsumowanie>
+Co zrobiono: (3–5 punktów)
+Sprawdź na tablecie: (2–4 czynności dla człowieka – to, czego testy nie sprawdzą)
+Do decyzji: (pytania merytoryczne / sprzeczności, albo „brak”)
+```
