@@ -101,8 +101,8 @@ Tablet pobiera aplikację raz przez Wi-Fi, później działa bez sieci. Capacito
 
 ## 5. Status
 - KROK 1: **zatwierdzony** 26.11.2026 (wersja 0.1.6, Galaxy Tab Active5 Pro, Android 16).
-- KROK 2: **zatwierdzony** 07.12.2026 (wersja 0.2.21, GitHub Pages).
-- KROK 2B: oddany do testów (wersja 0.3.0), czeka na „ZATWIERDZAM KROK 2B”. Testy: test_handover 23/23, check_qr 35/35 + wszystkie z Kroku 2. Znane ograniczenie zaakceptowane przez użytkownika: alarm w tle / przy zgaszonym ekranie – rozwiąże wersja APK (Capacitor). Testy automatyczne (`npm run verify`, stan 07.12.2026): logika WSZP 115/115 (w tym 105 komórek wykresu), check_odo 53/53, check_robust 17/17, check_fit 31/31, check_praca 11/11, check_battery 5/5, check_touch 5/5. Wszystkie testy są w repozytorium (07.12: przepisane na wpis ciśnień przyciskami ± i aktualne zasady WYCOFAJ; check_fit/praca/battery odtworzone – wcześniej leżały poza repo i zaginęły).
+- KROK 2: **zatwierdzony** 07.12.2026 (wersja 0.2.21, GitHub Pages). Znane ograniczenie zaakceptowane przez użytkownika: alarm w tle / przy zgaszonym ekranie – rozwiąże wersja APK (Capacitor). Testy automatyczne (`npm run verify`, stan 07.12.2026): logika WSZP 115/115 (w tym 105 komórek wykresu), check_odo 53/53, check_robust 17/17, check_fit 31/31, check_praca 11/11, check_battery 5/5, check_touch 5/5. Wszystkie testy są w repozytorium (07.12: przepisane na wpis ciśnień przyciskami ± i aktualne zasady WYCOFAJ; check_fit/praca/battery odtworzone – wcześniej leżały poza repo i zaginęły).
+- KROK 2B: oddany do testów (wersja 0.3.0), czeka na „ZATWIERDZAM KROK 2B”. Testy: test_handover 23/23, check_qr 35/35 + wszystkie z Kroku 2.
 
 ## 6. Praca agentów – pętla testów (od 07.12.2026, decyzja użytkownika: agenci sami poprawiają błędy)
 Użytkownik nie chce poprawiać błędów runda po rundzie. W obrębie bieżącego kroku agent poprawia SAM, aż testy przejdą.
