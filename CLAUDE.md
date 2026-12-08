@@ -80,6 +80,17 @@ Poprawki w zatwierdzonych krokach są dozwolone, jeśli wymaga ich bieżący kro
     2. **„Przekaż kierowanie”** – jednostronicowa przekazówka z historią akcji (powiązać z Krokiem 2B – QR).
     3. **Koordynacja KDR–KMDR + liczniki segregacji** (na bazie aplikacji użytkownika do liczenia poszkodowanych). Algorytmy (START, JumpSTART 1–8 lat) **wyłącznie z aktualnego załącznika KG PSP o segregacji**, zweryfikowane przez użytkownika – nie z raportów AI (raport Gemini podawał nieaktualną zasadę „żółty zamiast czarnego bez lekarza”, z opracowania z 2008 r.). KMDR = koordynator medycznych działań ratowniczych.
     - Do decyzji użytkownika: struktura meldunku (METHANE czy układ stosowany w PSP/SK), uproszczony tryb ODO przy działaniach natychmiastowych. GPS tylko na żądanie (bez śledzenia w tle). Głębokie linki do aplikacji zewnętrznych – nie na start (zawodne z PWA).
+  - **Zakres podstawowy – decyzje użytkownika 08.12** (po przeglądzie rozwiązań zachodnich i raportu Gemini o Tablet Command; materiały w projekcie „KDR”, folder tablica-dowodzenia):
+    1. **Zastępy z naklejek QR na samochodach** – skan aparatem (jsQR z Kroku 2B) dodaje zastęp; baza zastępów na razie pusta, dopiszemy ją później. Do ustalenia: co zawiera kod na naklejce (zdjęcie/odczyt jednej naklejki).
+    2. **Przydział do odcinków bojowych stuknięciem** (zastęp → odcinek), nie przeciąganiem (rękawice). Odcinki dodawane na żądanie („+ Odcinek”), nazewnictwo ustala użytkownik.
+    3. **Zegar akcji + przypomnienie o ocenie sytuacji** – TAK.
+    4. **Kamienie milowe jednym stuknięciem z godziną** (stały pasek u góry) – TAK; lista do podania przez użytkownika.
+    5. **Dziennik tworzony automatycznie + decyzja KDR z uzasadnieniem** – TAK, zakres do ustalenia.
+    6. **Poziom kierowania + „Przekaż kierowanie” (QR)** – TAK.
+    7. **Sprawdzenie stanu osobowego (odpowiednik PAR) – tylko na żądanie KDR**, bez okresowego minutnika.
+    8. **Tryb ćwiczeń – koniecznie, od niego zaczynamy Krok 4.** Wyraźnie oznaczony, dane ćwiczeń oddzielone od prawdziwych akcji (nie trafiają do historii/raportów akcji).
+    - Odrzucone z raportu Gemini: status samym kolorem (zasada rozdz. 1), kryptonimy/kanały/druki z raportu AI na sztywno, PAR co 20 min i CAN (procedury USA), sync Wi-Fi między tabletami (PWA bez serwera – jest QR).
+    - Otwarte: lista kamieni milowych; czy rota ODO ma być powiązana z zastępem (zmiana w zatwierdzonym ODO); czy tryb ćwiczeń obejmuje też ODO.
   *Test:* symulacja akcji z 6 zastępami, gotowy meldunek, historia zachowana w pamięci tabletu.
 - **KROK 5: Mapa offline z hydrantami.**
   - Mapa bazowa z **jednego pliku PMTiles** (wycinek rejonu chronionego) w MapLibre GL, opcjonalnie ortofotomapa z Geoportalu. **Nie pobieramy masowo kafelków z tile.openstreetmap.org** (zakazane przez regulamin OSM).
