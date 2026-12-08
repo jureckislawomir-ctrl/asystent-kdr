@@ -6,6 +6,7 @@ const fmtDate = (ms) => new Date(ms).toLocaleDateString('pl-PL', { day: '2-digit
 export function buildReportText(action, rotas, events) {
   const s = action.settings
   const L = []
+  if (action.exercise) L.push('ĆWICZENIE – dane szkoleniowe, nie dokumentacja akcji')
   L.push(`RAPORT KONTROLI ODO – ${fmtDate(action.startedAt)}`)
   L.push(`Czas: ${fmtHM(action.startedAt)}–${action.endedAt ? fmtHM(action.endedAt) : 'w toku'}`)
   L.push(`Metodyka WSZP: rezerwa ${s.reserve} bar, kontrola co ${s.intervalMin} min.`)

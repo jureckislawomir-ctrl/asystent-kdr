@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Plus, ScrollText, Settings, Flag, History, ArrowLeft, Share2, Printer, Trash2, FileText, Gauge, BellOff, Users, QrCode, ScanLine } from 'lucide-react'
+import { Plus, ScrollText, Settings, Flag, History, ArrowLeft, Share2, Printer, Trash2, FileText, Gauge, BellOff, Users, QrCode, ScanLine, GraduationCap } from 'lucide-react'
 import { Btn, Dialog } from '../../components/ui'
 import { useOdo } from './OdoContext'
 import { RotaCard, RAPlaceholder, OutRow } from './RotaCard'
-import { db, deleteAction } from './db'
+import { db, deleteAction, startAction } from './db'
 import { ACTIVE_STATUSES, fmtHM, readingMin, rotaPrognosis } from './logic'
 import { buildReportText } from './report'
 import { notificationStatus, requestNotifications } from './dialogs'
@@ -108,6 +108,9 @@ function Board({ setView }) {
             <Btn className="min-h-16" onClick={() => open('handoverIn')}>
               <ScanLine size={24} /> Przejmij kontrolę z innego tabletu (QR)
             </Btn>
+            <Btn className="min-h-16" onClick={() => startAction({ exercise: true }).catch(() => {})}>
+              <GraduationCap size={24} /> Rozpocznij ćwiczenie
+            </Btn>
           </div>
         </div>
       )}
@@ -180,7 +183,7 @@ function Journal({ onBack }) {
 }
 
 function HistoryList({ onBack, onOpen }) {
-  const actions = useLiveQuery(() => db.actions.filter((a) => !!a.endedAt).reverse().sortBy('startedAt'), [], [])
+  const actions = useLiveQuery(() => db.actions.filter((a) => !!a.endedAt && !a.exercise).reverse().sortBy('startedAt'), [], [])
   return (
     <div className="flex flex-col gap-3 p-3">
       <div className="flex items-center gap-2">
@@ -266,6 +269,11 @@ function Report({ actionId, onBack }) {
 
       <section className="print-area flex flex-col gap-4">
         <div>
+          {action.exercise && (
+            <p data-raport-cwiczenie className="mb-2 rounded-lg border-4 border-dashed border-accent px-3 py-1 text-2xl font-black text-accent">
+              ĆWICZENIE – dane szkoleniowe, nie dokumentacja akcji
+            </p>
+          )}
           <h1 className="text-3xl font-black">Raport kontroli ODO</h1>
           <p className="tabular text-lg">
             {new Date(action.startedAt).toLocaleDateString('pl-PL')} · {fmtHM(action.startedAt)}–{action.endedAt ? fmtHM(action.endedAt) : 'w toku'} · rezerwa {s.reserve} bar · kontrola co {s.intervalMin} min (WSZP)

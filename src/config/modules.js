@@ -7,7 +7,7 @@ export const MODULES = [
     summary: 'Roty w strefie: WEJŚCIE, PRACA, WYCOFAJ (WSZP), kontrola ciśnienia z alarmem, SPOŁEM, dziennik.' },
   { id: 'woda', label: 'Woda', title: 'Zaopatrzenie wodne', icon: Droplets, step: 3, ready: false,
     summary: 'Straty ciśnienia W-52 / W-75 / W-110, różnica wysokości, przetłaczanie i przepompowywanie.' },
-  { id: 'dowodzenie', label: 'Dowodzenie', title: 'Tablica dowodzenia', icon: ClipboardList, step: 4, ready: false,
+  { id: 'dowodzenie', label: 'Dowodzenie', title: 'Tablica dowodzenia', icon: ClipboardList, step: 4, ready: true,
     summary: 'Odcinki bojowe, przydział zastępów, dziennik zdarzeń, meldunki dla SKKP / MSK.' },
   { id: 'mapa', label: 'Mapa', title: 'Mapa i hydranty', icon: MapIcon, step: 5, ready: false,
     summary: 'Mapa rejonu offline, hydranty i punkty czerpania wody, pozycja GPS, pomiar linii wężowych.' },

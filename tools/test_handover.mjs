@@ -56,7 +56,13 @@ check(u.rotas[0].members.join() === 'Michał,Paweł' && u.rotas[0].label === 'Ro
 check(u.action.settings.reserve === 60 && u.action.settings.intervalMin === 5 && u.action.startedAt === t0, 'ustawienia akcji i początek zachowane')
 check(u.events.length === 4 && u.events[1].rotaIndex === 0 && u.events[2].rotaIndex === 1 && u.events[0].rotaIndex === null, 'dziennik (bez wpisów technicznych) z powiązaniem do rot')
 check(u.events[1].text === events[1].text, 'treść dziennika identyczna')
+check(!u.action.exercise, 'prawdziwa akcja nie staje się ćwiczeniem po przekazaniu')
+// Krok 4 (0.4.0): ćwiczenie przekazane kodem QR zostaje ćwiczeniem (poza historią prawdziwych akcji)
+const colX = createCollector()
+for (const c of await encodeHandover(packAction({ action: { ...action, exercise: true }, rotas, events, handedAt: t0 }))) colX.add(c)
+check(unpackAction(await decodeHandover(colX.data())).action.exercise === true, 'ćwiczenie przekazane kodem QR zostaje ćwiczeniem')
 const s = summarize(back)
+
 check(s.rotas === 3 && s.ra === 1 && s.inZone === 4 && s.labels.join() === 'Rota 1,Rota 2', `podsumowanie: 3 roty + RA, 4 os. w strefie (${JSON.stringify(s)})`)
 
 // duża akcja → kilka kodów, zbieranie w dowolnej kolejności, z powtórzeniami i obcym kodem

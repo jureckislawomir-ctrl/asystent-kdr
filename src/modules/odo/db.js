@@ -9,14 +9,23 @@ db.version(1).stores({
   rotas: '++id, actionId, status',
   events: '++id, actionId, at',
 })
+// Krok 4 (0.4.0): tablica dowodzenia – zastępy i odcinki akcji, baza zastępów (naklejki QR)
+db.version(2).stores({
+  units: '++id, actionId',
+  sectors: '++id, actionId',
+  vehicles: '++id, &qr',
+})
 
 // ---------- błędy zapisu: zawsze głośno, nigdy po cichu ----------
 const errorListeners = new Set()
 export const onStorageError = (fn) => (errorListeners.add(fn), () => errorListeners.delete(fn))
-async function safe(fn) {
+/** Błąd wpisu (np. duplikat) – komunikat w oknie, bez czerwonego paska „BŁĄD ZAPISU DANYCH”. */
+export class UserError extends Error {}
+export async function safe(fn) {
   try {
     return await fn()
   } catch (e) {
+    if (e instanceof UserError) throw e
     console.error('[ODO] błąd zapisu', e)
     errorListeners.forEach((l) => l(e))
     throw e
@@ -56,6 +65,20 @@ export async function getActiveAction() {
   return db.actions.filter((a) => !a.endedAt).first()
 }
 
+/** Nowa akcja z tablicy dowodzenia lub ćwiczenie (exercise – dane poza historią, usuwane po zakończeniu). */
+export const startAction = ({ exercise = false } = {}) =>
+  safe(() =>
+    db.transaction('rw', db.actions, db.events, async () => {
+      if (await getActiveAction()) throw new UserError('Trwa już akcja lub ćwiczenie – zakończ je najpierw.')
+      const now = Date.now()
+      const s = getDefaultSettings()
+      const settings = { reserve: s.reserve, intervalMin: s.intervalMin, marginBar: s.marginBar }
+      const id = await db.actions.add({ startedAt: now, endedAt: null, settings, level: 'interwencyjny', ...(exercise ? { exercise: true } : {}) })
+      await log(id, null, 'action_start', exercise ? 'Rozpoczęcie ĆWICZENIA.' : 'Rozpoczęcie akcji.', now)
+      return id
+    }),
+  )
+
 async function ensureActiveAction() {
   const existing = await getActiveAction()
   if (existing) return existing
@@ -70,7 +93,7 @@ async function ensureActiveAction() {
   return db.actions.get(id)
 }
 
-const log = (actionId, rotaId, type, text, at = Date.now()) => db.events.add({ actionId, rotaId, at, type, text })
+export const log = (actionId, rotaId, type, text, at = Date.now()) => db.events.add({ actionId, rotaId, at, type, text })
 
 const who = (rota) => {
   const names = rota.members.filter(Boolean).join(', ')
@@ -210,7 +233,13 @@ export const updateActionSettings = (actionId, settings) =>
     })
   })
 
-export const endAction = (actionId) =>
+export const endAction = async (actionId) => {
+  // ćwiczenie nie trafia do historii – po zakończeniu dane są usuwane (decyzja użytkownika 08.12)
+  if ((await db.actions.get(actionId))?.exercise) return deleteAction(actionId)
+  return endRealAction(actionId)
+}
+
+const endRealAction = (actionId) =>
   safe(() =>
     db.transaction('rw', db.actions, db.events, async () => {
       const now = Date.now()
@@ -221,8 +250,10 @@ export const endAction = (actionId) =>
 
 export const deleteAction = (actionId) =>
   safe(() =>
-    db.transaction('rw', db.actions, db.rotas, db.events, async () => {
+    db.transaction('rw', db.actions, db.rotas, db.events, db.units, db.sectors, async () => {
       await db.rotas.where('actionId').equals(actionId).delete()
+      await db.units.where('actionId').equals(actionId).delete()
+      await db.sectors.where('actionId').equals(actionId).delete()
       await db.events.where('actionId').equals(actionId).delete()
       await db.actions.delete(actionId)
     }),
@@ -231,14 +262,19 @@ export const deleteAction = (actionId) =>
 /** Usuwa zakończone akcje starsze niż `days` dni (RODO). */
 export async function purgeOldActions(days) {
   const limit = Date.now() - days * 86_400_000
-  const old = await db.actions.filter((a) => a.endedAt && a.endedAt < limit).toArray()
+  const old = await db.actions.filter((a) => (a.endedAt && a.endedAt < limit) || (a.exercise && a.endedAt)).toArray()
   for (const a of old) await deleteAction(a.id)
   return old.length
 }
 
 // ---------- Krok 2B: przekazanie kontroli kodem QR ----------
 /** Tablet przekazujący: po potwierdzeniu przejęcia akcja kończy się jako przekazana (bez podwójnego prowadzenia). */
-export const handOverAction = (actionId, handedAt = Date.now()) =>
+export const handOverAction = async (actionId, handedAt = Date.now()) => {
+  // ćwiczenie nie zostaje na tablecie przekazującym (dane szkoleniowe poza historią)
+  if ((await db.actions.get(actionId))?.exercise) return deleteAction(actionId)
+  return handOverReal(actionId, handedAt)
+}
+const handOverReal = (actionId, handedAt) =>
   safe(() =>
     db.transaction('rw', db.actions, db.events, async () => {
       await db.actions.update(actionId, { endedAt: handedAt, handedOverAt: handedAt })
@@ -250,9 +286,9 @@ export const handOverAction = (actionId, handedAt = Date.now()) =>
 export const importHandover = (u) =>
   safe(() =>
     db.transaction('rw', db.actions, db.rotas, db.events, async () => {
-      if (await getActiveAction()) throw new Error('Na tym tablecie trwa kontrola ODO – zakończ ją przed przejęciem.')
+      if (await getActiveAction()) throw new UserError('Na tym tablecie trwa akcja lub ćwiczenie – zakończ je przed przejęciem.')
       const now = Date.now()
-      const actionId = await db.actions.add({ startedAt: u.action.startedAt, endedAt: null, settings: u.action.settings, handedInAt: now, handedAt: u.handedAt })
+      const actionId = await db.actions.add({ startedAt: u.action.startedAt, endedAt: null, settings: u.action.settings, handedInAt: now, handedAt: u.handedAt, ...(u.action.exercise ? { exercise: true } : {}) })
       const ids = []
       for (const r of u.rotas) ids.push(await db.rotas.add({ ...r, actionId }))
       for (const e of u.events) {

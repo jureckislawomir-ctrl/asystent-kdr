@@ -602,11 +602,11 @@ export function EndActionDialog() {
   const inZone = rotas.filter((r) => ACTIVE_STATUSES.includes(r.status))
   return (
     <Dialog
-      title="Zakończyć kontrolę ODO?"
+      title={action.exercise ? 'Zakończyć ćwiczenie?' : 'Zakończyć kontrolę ODO?'}
       onClose={close}
       footer={
         <Btn variant="primary" onClick={async () => (await endAction(action.id), close())}>
-          {inZone.length ? 'ZAKOŃCZ MIMO TO' : 'ZAKOŃCZ'}
+          {action.exercise ? 'TAK – ZAKOŃCZ I USUŃ DANE ĆWICZENIA' : inZone.length ? 'ZAKOŃCZ MIMO TO' : 'ZAKOŃCZ'}
         </Btn>
       }
     >
@@ -615,7 +615,7 @@ export function EndActionDialog() {
           <TriangleAlert size={28} /> W strefie są jeszcze: {inZone.map((r) => r.label).join(', ')}.
         </p>
       ) : (
-        <p className="text-lg">Wszystkie roty wyszły ze strefy. Akcja trafi do historii, skąd możesz wygenerować raport.</p>
+        <p className="text-lg">{action.exercise ? 'Dane ćwiczenia (roty, zastępy, dziennik) zostaną usunięte z tabletu.' : 'Wszystkie roty wyszły ze strefy. Akcja trafi do historii, skąd możesz wygenerować raport.'}</p>
       )}
     </Dialog>
   )

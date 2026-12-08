@@ -7,6 +7,8 @@ import TouchLockOverlay from './components/TouchLockOverlay'
 import Pulpit from './modules/pulpit/Pulpit'
 import ModulePlaceholder from './modules/_placeholder/ModulePlaceholder'
 import OdoModule from './modules/odo/OdoModule'
+import DowodzenieModule from './modules/dowodzenie/DowodzenieModule'
+import ExerciseBanner from './modules/dowodzenie/Exercise'
 import AlarmHost from './modules/odo/AlarmHost'
 import AudioGuard from './modules/odo/AudioGuard'
 import { OdoProvider, useOdo } from './modules/odo/OdoContext'
@@ -79,12 +81,14 @@ function Shell() {
       <StorageErrorBanner />
       <BatteryBanner battery={battery} />
       <AudioGuard />
+      <ExerciseBanner />
 
       <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
         <main ref={mainRef} className="min-h-0 flex-1 overflow-y-auto">
           {route === 'pulpit' && <Pulpit onNavigate={navigate} pwa={pwa} storage={storage} wakeLock={wakeLock} />}
           {route === 'odo' && <OdoModule />}
-          {route !== 'pulpit' && route !== 'odo' && <ModulePlaceholder module={module} onNavigate={navigate} />}
+          {route === 'dowodzenie' && <DowodzenieModule />}
+          {!['pulpit', 'odo', 'dowodzenie'].includes(route) && <ModulePlaceholder module={module} onNavigate={navigate} />}
         </main>
         <NavBar route={route} onNavigate={navigate} />
       </div>

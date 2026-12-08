@@ -9,7 +9,7 @@ import { useClock } from '../../hooks/useClock'
 // Alarm kontroli ciśnienia – działa w każdym module i NAD blokadą dotyku.
 // Jak minutnik na tablicy: po upływie czasu sygnał, po 10 s głośniej. Do tego wibracja i pełny ekran.
 export default function AlarmHost({ onUnlock, onNavigate }) {
-  const { rotas, settings, dialog, open } = useOdo()
+  const { action, rotas, settings, dialog, open } = useOdo()
   const now = useClock().getTime()
 
   const due = rotas
@@ -18,7 +18,7 @@ export default function AlarmHost({ onUnlock, onNavigate }) {
 
   const active = due.length > 0
   useAlarmSignal(active)
-  useBackgroundNotification(due)
+  useBackgroundNotification(due, !!action?.exercise)
 
   if (!active) return null
 
@@ -114,7 +114,7 @@ function useAlarmSignal(active) {
 }
 
 // Gdy aplikacja jest w tle (inna aplikacja, zgaszony ekran) – powiadomienie systemowe.
-function useBackgroundNotification(due) {
+function useBackgroundNotification(due, exercise) {
   const sent = useRef(new Set())
   useEffect(() => {
     if (!('Notification' in window) || Notification.permission !== 'granted') return
@@ -124,7 +124,7 @@ function useBackgroundNotification(due) {
       sent.current.add(key)
       navigator.serviceWorker?.ready
         .then((reg) =>
-          reg.showNotification('KONTROLA CIŚNIENIA', {
+          reg.showNotification(exercise ? 'ĆWICZENIE – KONTROLA CIŚNIENIA' : 'KONTROLA CIŚNIENIA', {
             body: `${rota.label} – czas na kontrolę ciśnienia`,
             tag: `odo-${rota.id}`,
             renotify: true,

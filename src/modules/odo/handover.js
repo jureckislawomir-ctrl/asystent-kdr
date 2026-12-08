@@ -62,7 +62,7 @@ export function packAction({ action, rotas, events, handedAt = Date.now() }) {
   return {
     v: 1,
     at: handedAt,
-    a: { s: action.startedAt, set: action.settings ?? {} },
+    a: { s: action.startedAt, set: action.settings ?? {}, ...(action.exercise ? { x: 1 } : {}) },
     r: rotas.map((r) => ({
       k: r.kind, l: r.label, m: r.members, sp: r.spolem ?? null, st: r.status,
       c: r.createdAt, x: r.exitAt ?? null, sn: r.snoozeUntil ?? null,
@@ -79,7 +79,7 @@ export function unpackAction(p) {
   if (p?.v !== 1 || !p.a || !Array.isArray(p.r) || !Array.isArray(p.e)) throw new Error('to nie jest kod przekazania Asystenta KDR')
   return {
     handedAt: p.at,
-    action: { startedAt: p.a.s, settings: p.a.set },
+    action: { startedAt: p.a.s, settings: p.a.set, ...(p.a.x ? { exercise: true } : {}) },
     rotas: p.r.map((r) => ({
       kind: r.k, label: r.l, members: r.m, spolem: r.sp, status: r.st, createdAt: r.c,
       ...(r.x != null ? { exitAt: r.x } : {}), snoozeUntil: r.sn,
